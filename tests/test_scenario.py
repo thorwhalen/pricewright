@@ -105,7 +105,7 @@ def test_an_empty_year_says_nothing_rather_than_dividing_by_zero():
     assert "n/a" in scenario_table([r])
 
 
-def test_development_is_counted_once_per_offering_and_even_before_any_run():
+def test_development_is_counted_once_per_course_and_even_before_any_run():
     two = run_year(Scenario("two channels", (Stream("a", DAY, runs=5), Stream("b", DAY, runs=5))), rates=RATES)
     assert two.hours_worked == 10 * 10 + 70
     licensed = Offering("licensed day", "training", "per_session", contact_hours=7, efforts=(Effort("delivery", 7),),
@@ -116,12 +116,26 @@ def test_development_is_counted_once_per_offering_and_even_before_any_run():
     assert ahead.hours_worked == 70 and ahead.revenue == 0
 
 
-def test_one_course_in_two_formats_is_developed_once():
+def test_one_course_in_two_formats_is_developed_once_when_named_as_one():
     intra, seats = private_workshop(name="course"), open_workshop(name="course")
-    assert intra != seats
-    both = run_year(Scenario("two formats", (Stream("intra", intra, runs=3), Stream("open", seats, runs=2))), rates=RATES)
+    shared = (Stream("intra", intra, runs=3, material="course"), Stream("open", seats, runs=2, material="course"))
+    if Stream("x", intra, runs=1).development != Stream("x", seats, runs=1).development:
+        with pytest.raises(ValueError, match="different development lines"):
+            run_year(Scenario("two formats", shared), rates=RATES)
+        seats = intra.__class__(**{**seats.__dict__, "efforts": tuple(e for e in seats.efforts if e.per != "development")
+                                   + tuple(e for e in intra.efforts if e.per == "development")})
+        shared = (Stream("intra", intra, runs=3, material="course"), Stream("open", seats, runs=2, material="course"))
+    both = run_year(Scenario("two formats", shared), rates=RATES)
     intra_only = run_year(Scenario("intra", (Stream("intra", intra, runs=3),)), rates=RATES)
     seats_no_dev = run_year(Scenario("open", (Stream("open", seats, runs=2, develop=False),)), rates=RATES)
     assert both.hours_worked == intra_only.hours_worked + seats_no_dev.hours_worked
-    apart = run_year(Scenario("two courses", (Stream("a", intra, runs=3), Stream("b", seats, runs=2, material="another"))), rates=RATES)
-    assert apart.hours_worked > both.hours_worked
+
+
+def test_a_templates_default_name_never_merges_two_courses():
+    short, long = private_workshop(contact_hours=7), private_workshop(contact_hours=14)
+    assert short.name == long.name
+    both = run_year(Scenario("y", (Stream("a", short, runs=2), Stream("b", long, runs=2))), rates=RATES)
+    each = sum(run_year(Scenario("y", (Stream("x", o, runs=2),)), rates=RATES).hours_worked for o in (short, long))
+    assert both.hours_worked == each
+    flipped = run_year(Scenario("y", (Stream("b", long, runs=2), Stream("a", short, runs=2))), rates=RATES)
+    assert flipped.hours_worked == both.hours_worked  # stream order does not decide

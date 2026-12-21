@@ -33,13 +33,13 @@ A rate card assembled from different market medians contradicts itself. You get 
 | `research` | load comparables packets (YAML), normalise them (per person-hour, per contact hour, per finished minute), place a price at an evidence-weighted percentile |
 | `specialties` | registry of templates: `training`, `av_production`, `software`; adding a specialty means adding one module |
 | `spec`, `report` | a YAML rate card in, a Markdown card with its rationale out |
-| `scenario` | a year of mixed work: `Scenario` of `Stream`s (an offering, how many runs, what the channel pays), `run_year(...)` gives net per delivered day, per day worked and per hour, counting development once and costs without markup; contributions are a rate or a function of the year's takings; `sensitivity`, `scenario_table` |
+| `scenario` | a year of mixed work: `Scenario` of `Stream`s (an offering, how many runs, what the channel pays), `run_year(...)` gives net per delivered day, per day worked and per hour, counting development once per course and costs without markup; contributions are a rate or a function of the year's takings; `sensitivity`, `scenario_table` |
 
 Baseline research packets (dated 2026-10) ship in `pricewright/data/packets/`. Refresh them before quoting a real client.
 
 ## A year of mixed work
 
-A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering's own efforts and costs (development once a year per course, grouped by the offering's name or a stream's `material`, not amortised; costs as paid out, without markup):
+A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering's own efforts and costs (development once a year per course, which a stream's `material` names, not amortised; costs as paid out, without markup):
 
 ```python
 from pricewright import Effort, Offering, Rates
