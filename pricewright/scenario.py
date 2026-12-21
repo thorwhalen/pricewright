@@ -63,7 +63,8 @@ class Stream:
     ``None`` takes the contact hours over the working day, and stays unknown for an
     offering with no contact hours (a film, a subscription). ``develop``: whether the
     offering's development is done (and counted) this year; it is counted once per course,
-    however many streams sell it. ``material`` names the course: give one ``material`` to an
+    however many streams sell it, and the first stream that develops it carries it in its own
+    figures (the year's totals do not depend on the order). ``material`` names the course: give one ``material`` to an
     intra day and an open seat of one course so they share one development (without it,
     streams share development only when their offering's name and development lines match).
     """
@@ -83,8 +84,8 @@ class Stream:
     def development(self) -> tuple:
         """The offering's development lines: what a course costs to make once."""
         o = self.offering
-        return tuple((e.label, e.hours, e.role) for e in o.efforts if e.per == "development") + tuple(
-            (c.label, c.amount) for c in o.costs if c.per == "development"
+        return tuple((e.label, round(e.hours, 6), e.role) for e in o.efforts if e.per == "development") + tuple(
+            (c.label, round(c.amount, 6)) for c in o.costs if c.per == "development"
         )
 
     @property
@@ -288,15 +289,15 @@ def run_year(
         raise ValueError(f"rates.hours_per_day must be > 0; got {rates.hours_per_day}")
     developed: dict[tuple, tuple] = {}
 
+    seen: dict[tuple, tuple] = {}
+
     def develop_here(s: Stream) -> bool:
-        if not s.develop:
-            return False
-        if s.course in developed:
-            if developed[s.course] != s.development:
-                raise ValueError(
-                    f"streams of material {s.material!r} have different development lines; give them the same offering"
-                    " development, or different materials"
-                )
+        if seen.setdefault(s.course, s.development) != s.development:
+            raise ValueError(
+                f"streams of material {s.material!r} have different development lines; give them the same offering"
+                " development, or different materials"
+            )
+        if not s.develop or s.course in developed:
             return False
         developed[s.course] = s.development
         return True
