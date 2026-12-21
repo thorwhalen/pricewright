@@ -15,7 +15,7 @@ DAY = Offering("workshop day", "training", "per_session", contact_hours=7,
 
 def year(**fixed):
     return Scenario("mixed", (
-        Stream("subcontracted", DAY, runs=40, revenue_per_run=1200, direct_cost_per_run=0, develop=False, channel="partner"),
+        Stream("subcontracted", DAY, runs=40, revenue_per_run=1200, fees_per_run=0, direct_cost_per_run=0, channel="partner"),
         Stream("direct", DAY, runs=20, channel="own clients"),
     ), **fixed)
 
@@ -24,7 +24,7 @@ def test_development_once_costs_without_markup_and_a_channel_rate():
     r = run_year(year(fixed_costs=3000, fixed_hours=70), rates=RATES)
     sub, direct = r.streams
     assert sub.revenue == 40 * 1200 and sub.direct_costs == 0 and sub.fees == 0
-    assert sub.hours == 40 * 10 and direct.hours == 20 * 10 + 70  # development counted once, not 20 / amortize_runs times
+    assert sub.hours == 40 * 10 + 70 and direct.hours == 20 * 10  # development once per offering, by its first stream
     assert direct.direct_costs == 20 * 150  # paid out: the markup is margin, not cost
     assert r.hours_worked == 40 * 10 + 20 * 10 + 70 + 70
     assert r.delivered_days == pytest.approx(60)
@@ -36,8 +36,10 @@ def test_fees_follow_who_sets_the_price():
                      efforts=(Effort("delivery", 7),), fees_pct=0.03, fees_fixed_per_txn=0.25)
     own = run_year(Scenario("s", (Stream("own", seats, runs=1),)), rates=RATES).streams[0]
     assert own.fees == pytest.approx(own.revenue * 0.03 + 0.25 * 10)
-    invoiced = run_year(Scenario("s", (Stream("partner", seats, runs=1, revenue_per_run=1200),)), rates=RATES).streams[0]
-    assert invoiced.fees == 0
+    launch = run_year(Scenario("s", (Stream("launch price", seats, runs=1, revenue_per_run=800),)), rates=RATES).streams[0]
+    assert launch.fees == pytest.approx(800 * 0.03 + 0.25 * 10)  # own sales at another price still pay card fees
+    invoiced = run_year(Scenario("s", (Stream("partner", seats, runs=1, revenue_per_run=1200, fees_per_run=0),)), rates=RATES).streams[0]
+    assert invoiced.fees == 0 and isinstance(invoiced.fees, float)
     assert run_year(Scenario("s", (Stream("p", seats, runs=2, revenue_per_run=1200, fees_per_run=30),)), rates=RATES).fees == 60
 
 
@@ -47,7 +49,10 @@ def test_contributions_are_a_rate_or_a_function_of_the_takings():
     on_profit = run_year(year(fixed_costs=5000), rates=RATES, contributions=lambda t: 0.4 * max(t.profit, 0.0))
     assert on_profit.contributions == pytest.approx(0.4 * on_profit.takings.profit)
     assert isinstance(on_profit.takings, Takings)
-    for bad in (-1000, math.nan, lambda t: -1.0, lambda t: math.nan, lambda t: 2 * t.revenue, 1.5):
+    minimum = run_year(Scenario("small", (Stream("one", DAY, runs=1, revenue_per_run=500, develop=False),)), rates=RATES,
+                       contributions=lambda t: max(1100.0, 0.25 * t.revenue))
+    assert minimum.contributions == 1100 and minimum.net < 0  # a minimum may exceed a small year's revenue
+    for bad in (-1000, math.nan, lambda t: -1.0, lambda t: math.nan, 1.5):
         with pytest.raises(ValueError, match="contributions"):
             run_year(year(), rates=RATES, contributions=bad)
 
@@ -97,3 +102,14 @@ def test_an_empty_year_says_nothing_rather_than_dividing_by_zero():
     r = run_year(Scenario("idle", ()), rates=RATES)
     assert r.net == 0 and math.isnan(r.net_per_hour)
     assert "n/a" in scenario_table([r])
+
+
+def test_development_is_counted_once_per_offering_and_even_before_any_run():
+    two = run_year(Scenario("two channels", (Stream("a", DAY, runs=5), Stream("b", DAY, runs=5))), rates=RATES)
+    assert two.hours_worked == 10 * 10 + 70
+    licensed = Offering("licensed day", "training", "per_session", contact_hours=7, efforts=(Effort("delivery", 7),),
+                        costs=(Cost("licence", 2000, per="development"), Cost("room", 150)))
+    r = run_year(Scenario("l", (Stream("l", licensed, runs=4, direct_cost_per_run=100),)), rates=RATES)
+    assert r.direct_costs == 2000 + 4 * 100  # the override replaces per-run costs, not development
+    ahead = run_year(Scenario("next year's course", (Stream("build", DAY, runs=0),)), rates=RATES)
+    assert ahead.hours_worked == 70 and ahead.revenue == 0

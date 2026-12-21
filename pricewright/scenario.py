@@ -10,8 +10,10 @@ returns a :class:`YearResult`.
 
 The year is counted from the offering's own efforts and costs, not from its quote: a
 quote spreads development over ``amortize_runs`` and adds contingency, margin and
-markup, which a year must not count. Here development is counted once per stream
-(``develop=False`` when the material was made in an earlier year or is someone else's),
+markup, which a year must not count. Here development is counted once per offering, by
+the first stream that sells it (``develop=False`` when the material was made in an earlier
+year or is someone else's; a stream with no runs still counts it, for material made this
+year and sold next),
 delivery and preparation once per run, costs at what is paid out (no markup), and the
 hours of roles other than the owner's are paid to others at their rate.
 
@@ -52,14 +54,15 @@ class Stream:
     """One line of the year's mix: ``runs`` runs of ``offering``, sold through ``channel``.
 
     ``revenue_per_run``: what the channel pays for one whole run (for an offering sold per
-    seat, the seats' total), before contributions; ``None`` takes the offering's own price,
-    and then its own fees. ``fees_per_run``: fees on one run; ``None`` means the offering's
-    fees when the offering's price is used, none when the channel sets the revenue (an
-    invoice to a partner pays no card fees). ``direct_cost_per_run``: paid out per run;
-    ``None`` takes the offering's own costs, without markup. ``delivered_days_per_run``:
+    seat, the seats' total), before contributions; ``None`` takes the offering's own price.
+    ``fees_per_run``: fees on one run; ``None`` applies the offering's fees to the revenue
+    (give ``0`` for a partner who pays by invoice). ``direct_cost_per_run``: paid out per
+    run, in place of the offering's per-run and per-participant costs (its development
+    costs still count); ``None`` takes them, without markup. ``delivered_days_per_run``:
     ``None`` takes the contact hours over the working day, and stays unknown for an
     offering with no contact hours (a film, a subscription). ``develop``: whether the
-    offering's development is done (and counted) this year, once for the stream.
+    offering's development is done (and counted) this year; it is counted once per offering
+    however many streams sell it.
     """
 
     name: str
@@ -200,21 +203,21 @@ class YearResult:
 def _owed(contributions: Contributions, takings: Takings) -> float:
     if callable(contributions):
         owed = float(contributions(takings))
-        if not (isfinite(owed) and 0 <= owed <= max(takings.revenue, 0.0)):
-            raise ValueError(f"contributions must be finite, >= 0 and at most the revenue ({takings.revenue}); got {owed}")
+        if not (isfinite(owed) and owed >= 0):  # a minimum may exceed a small year's revenue
+            raise ValueError(f"contributions must be finite and >= 0; got {owed}")
         return owed
     if not 0 <= contributions < 1:
         raise ValueError(f"contributions is a share of revenue in [0, 1) or a function of the takings; got {contributions}")
     return takings.revenue * contributions
 
 
-def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None) -> StreamResult:
+def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None, *, develop: bool) -> StreamResult:
     o = s.offering
 
     def times(per: str) -> float:
-        """How often a line counts in the year: development once (if done this year), the rest per run."""
+        """How often a line counts in the year: development once (if done here), the rest per run."""
         if per == "development":
-            return 1.0 if s.develop and s.runs else 0.0
+            return 1.0 if develop else 0.0
         return s.runs * (o.participants_expected if per == "participant" else 1.0)
 
     own = paid = 0.0
@@ -224,13 +227,11 @@ def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None) -> 
             own += hours
         else:
             paid += hours * rates.hourly(e.role)
-    if s.revenue_per_run is None:
-        per_run = price(o, rates).revenue
-        fees = per_run * o.fees_pct + o.fees_fixed_per_txn * o.transactions if s.fees_per_run is None else s.fees_per_run
-    else:
-        per_run, fees = s.revenue_per_run, s.fees_per_run or 0.0
+    per_run = price(o, rates).revenue if s.revenue_per_run is None else s.revenue_per_run
+    fees = per_run * o.fees_pct + o.fees_fixed_per_txn * o.transactions if s.fees_per_run is None else s.fees_per_run
+    development_costs = sum(c.amount * times(c.per) for c in o.costs if c.per == "development")
     if s.direct_cost_per_run is None:
-        direct = sum(c.amount * times(c.per) for c in o.costs)  # paid out: no markup
+        direct = sum(c.amount * times(c.per) for c in o.costs if c.per != "development")  # paid out: no markup
     else:
         direct = s.direct_cost_per_run * s.runs
     if s.delivered_days_per_run is not None:
@@ -243,8 +244,8 @@ def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None) -> 
         runs=s.runs,
         delivered_days=days,
         revenue=s.runs * per_run,
-        fees=s.runs * fees,
-        direct_costs=direct,
+        fees=float(s.runs * fees),
+        direct_costs=float(direct + development_costs),
         paid_to_others=paid,
         hours=own,
     )
@@ -265,7 +266,15 @@ def run_year(
     rates = rates or Rates()
     if not rates.hours_per_day > 0:
         raise ValueError(f"rates.hours_per_day must be > 0; got {rates.hours_per_day}")
-    streams = tuple(_stream_year(s, rates, own_roles) for s in scenario.streams)
+    developed: list[Offering] = []
+
+    def develop_here(s: Stream) -> bool:
+        if not s.develop or s.offering in developed:
+            return False
+        developed.append(s.offering)
+        return True
+
+    streams = tuple(_stream_year(s, rates, own_roles, develop=develop_here(s)) for s in scenario.streams)
     takings = Takings(
         revenue=float(sum(r.revenue for r in streams)),
         fees=sum(r.fees for r in streams),
