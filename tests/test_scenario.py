@@ -5,47 +5,67 @@ import math
 import pytest
 
 from pricewright import Cost, Effort, Offering, Rates
-from pricewright.scenario import Scenario, Stream, run, scenario_table, sensitivity, with_stream
-from pricewright.specialties.training import private_workshop
+from pricewright.scenario import Scenario, Stream, Takings, run_year, scenario_table, sensitivity, with_stream
 
-RATES = Rates({"founder": 800})
+RATES = Rates({"founder": 800, "facilitator": 560})
 DAY = Offering("workshop day", "training", "per_session", contact_hours=7,
-               efforts=(Effort("delivery", 7), Effort("preparation", 3)), costs=(Cost("room", 150),))
+               efforts=(Effort("delivery", 7), Effort("preparation", 3), Effort("course design", 70, per="development")),
+               costs=(Cost("room", 150, markup=0.2),), amortize_runs=2)
 
 
 def year(**fixed):
     return Scenario("mixed", (
-        Stream("subcontracted", DAY, runs=40, revenue_per_run=1200, direct_cost_per_run=0, channel="partner"),
+        Stream("subcontracted", DAY, runs=40, revenue_per_run=1200, direct_cost_per_run=0, develop=False, channel="partner"),
         Stream("direct", DAY, runs=20, channel="own clients"),
     ), **fixed)
 
 
-def test_a_channel_rate_and_the_offerings_own_price_and_costs():
-    r = run(year(fixed_costs=3000, fixed_hours=70), rates=RATES)
+def test_development_once_costs_without_markup_and_a_channel_rate():
+    r = run_year(year(fixed_costs=3000, fixed_hours=70), rates=RATES)
     sub, direct = r.streams
-    assert sub.revenue == 40 * 1200 and sub.direct_costs == 0
-    assert direct.revenue == 20 * direct.quote.revenue and direct.direct_costs == 20 * direct.quote.direct_total > 0
-    assert r.hours_worked == pytest.approx(60 * 10 + 70)
-    assert r.delivered_days == pytest.approx(60) and r.days_worked == pytest.approx(670 / RATES.hours_per_day)
-    assert r.net == pytest.approx(r.revenue - r.direct_costs - 3000)
-    assert r.net_per_hour == pytest.approx(r.net / 670)
+    assert sub.revenue == 40 * 1200 and sub.direct_costs == 0 and sub.fees == 0
+    assert sub.hours == 40 * 10 and direct.hours == 20 * 10 + 70  # development counted once, not 20 / amortize_runs times
+    assert direct.direct_costs == 20 * 150  # paid out: the markup is margin, not cost
+    assert r.hours_worked == 40 * 10 + 20 * 10 + 70 + 70
+    assert r.delivered_days == pytest.approx(60)
+    assert r.net == pytest.approx(r.revenue - r.fees - r.direct_costs - 3000)
 
 
-def test_contributions_are_a_rate_or_a_function():
-    flat = run(year(), rates=RATES, contributions=0.2)
+def test_fees_follow_who_sets_the_price():
+    seats = Offering("open seat", "training", "per_person", contact_hours=7, participants_expected=10,
+                     efforts=(Effort("delivery", 7),), fees_pct=0.03, fees_fixed_per_txn=0.25)
+    own = run_year(Scenario("s", (Stream("own", seats, runs=1),)), rates=RATES).streams[0]
+    assert own.fees == pytest.approx(own.revenue * 0.03 + 0.25 * 10)
+    invoiced = run_year(Scenario("s", (Stream("partner", seats, runs=1, revenue_per_run=1200),)), rates=RATES).streams[0]
+    assert invoiced.fees == 0
+    assert run_year(Scenario("s", (Stream("p", seats, runs=2, revenue_per_run=1200, fees_per_run=30),)), rates=RATES).fees == 60
+
+
+def test_contributions_are_a_rate_or_a_function_of_the_takings():
+    flat = run_year(year(), rates=RATES, contributions=0.2)
     assert flat.contributions == pytest.approx(0.2 * flat.revenue)
-    banded = run(year(), rates=RATES, contributions=lambda rev: max(0.0, rev - 50_000) * 0.3)
-    assert banded.contributions == pytest.approx((banded.revenue - 50_000) * 0.3)
-    with pytest.raises(ValueError, match="share of revenue"):
-        run(year(), rates=RATES, contributions=1.5)
+    on_profit = run_year(year(fixed_costs=5000), rates=RATES, contributions=lambda t: 0.4 * max(t.profit, 0.0))
+    assert on_profit.contributions == pytest.approx(0.4 * on_profit.takings.profit)
+    assert isinstance(on_profit.takings, Takings)
+    for bad in (-1000, math.nan, lambda t: -1.0, lambda t: math.nan, lambda t: 2 * t.revenue, 1.5):
+        with pytest.raises(ValueError, match="contributions"):
+            run_year(year(), rates=RATES, contributions=bad)
 
 
-def test_hours_come_from_the_rate_cards_effort_model():
-    """Delivery on someone else's material: no development hours, so fewer hours per day than one's own workshop."""
-    own = private_workshop(delivery="onsite", group=8, runs=4)
-    theirs = private_workshop(delivery="onsite", group=8, dev_ratio=0.0, customisation_hours=2.0, discovery_hours=0.5)
-    r = run(Scenario("two", (Stream("own", own, runs=10), Stream("theirs", theirs, runs=10, revenue_per_run=1000))), rates=RATES)
-    assert r.streams[0].hours > r.streams[1].hours > 0
+def test_other_roles_are_paid_and_their_hours_are_not_the_owners():
+    team = Offering("team day", "training", "per_session", contact_hours=7,
+                    efforts=(Effort("lead", 8), Effort("second trainer", 8, role="facilitator")))
+    r = run_year(Scenario("t", (Stream("t", team, runs=10, revenue_per_run=3000),)), rates=RATES, own_roles={"founder"})
+    assert r.hours_worked == 80 and r.paid_to_others == pytest.approx(80 * 560 / RATES.hours_per_day)
+    assert r.net == pytest.approx(30000 - r.paid_to_others)
+
+
+def test_unknown_delivered_days_say_so():
+    film = Offering("short film", "av_production", "per_project", efforts=(Effort("edit", 30),))
+    r = run_year(Scenario("f", (Stream("film", film, runs=2, revenue_per_run=4000), Stream("day", DAY, runs=5))), rates=RATES)
+    assert math.isnan(r.delivered_days) and math.isnan(r.net_per_delivered_day) and not math.isnan(r.net_per_hour)
+    given = run_year(Scenario("f", (Stream("film", film, runs=2, revenue_per_run=4000, delivered_days_per_run=1),)), rates=RATES)
+    assert given.delivered_days == 2
 
 
 def test_sensitivity_varies_one_input_and_holds_the_rest():
@@ -56,14 +76,24 @@ def test_sensitivity_varies_one_input_and_holds_the_rest():
         with_stream(year(), "nope", runs=1)
 
 
+def test_inputs_are_checked():
+    for bad in ({"runs": -1}, {"runs": math.nan}, {"revenue_per_run": -5}):
+        with pytest.raises(ValueError, match="must be a finite number"):
+            Stream("x", DAY, **({"runs": 1} | bad))
+    with pytest.raises(ValueError, match="share a name"):
+        Scenario("y", (Stream("a", DAY, runs=1), Stream("a", DAY, runs=2)))
+    with pytest.raises(ValueError, match="hours_per_day"):
+        run_year(year(), rates=Rates({"founder": 800}, hours_per_day=0))
+
+
 def test_the_table_compares_scenarios():
-    table = scenario_table([run(year(), rates=RATES), run(with_stream(year(), "direct", runs=0), rates=RATES)], currency="EUR")
+    table = scenario_table([run_year(year(), rates=RATES), run_year(with_stream(year(), "direct", runs=0), rates=RATES)], currency="EUR")
     lines = table.splitlines()
     assert lines[0] == "| | mixed | mixed |" and any(line.startswith("| net per day worked |") for line in lines)
     assert "EUR" in table
 
 
 def test_an_empty_year_says_nothing_rather_than_dividing_by_zero():
-    r = run(Scenario("idle", ()), rates=RATES)
+    r = run_year(Scenario("idle", ()), rates=RATES)
     assert r.net == 0 and math.isnan(r.net_per_hour)
     assert "n/a" in scenario_table([r])

@@ -33,17 +33,17 @@ A rate card assembled from different market medians contradicts itself. You get 
 | `research` | load comparables packets (YAML), normalise them (per person-hour, per contact hour, per finished minute), place a price at an evidence-weighted percentile |
 | `specialties` | registry of templates: `training`, `av_production`, `software`; adding a specialty means adding one module |
 | `spec`, `report` | a YAML rate card in, a Markdown card with its rationale out |
-| `scenario` | a year of mixed work: `Scenario` of `Stream`s (an offering, how many runs, what the channel pays), `run(...)` gives net per delivered day, per day worked and per hour; contributions are a rate or a function; `sensitivity`, `scenario_table` |
+| `scenario` | a year of mixed work: `Scenario` of `Stream`s (an offering, how many runs, what the channel pays), `run_year(...)` gives net per delivered day, per day worked and per hour, counting development once and costs without markup; contributions are a rate or a function of the year's takings; `sensitivity`, `scenario_table` |
 
 Baseline research packets (dated 2026-10) ship in `pricewright/data/packets/`. Refresh them before quoting a real client.
 
 ## A year of mixed work
 
-A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours come from the same effort model as the card:
+A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering's own efforts and costs (development once a year, not amortised; costs as paid out, without markup):
 
 ```python
 from pricewright import Effort, Offering, Rates
-from pricewright.scenario import Scenario, Stream, run, scenario_table
+from pricewright.scenario import Scenario, Stream, run_year, scenario_table
 
 day = Offering("workshop day", "training", "per_session", contact_hours=7,
                efforts=(Effort("delivery", 7), Effort("preparation", 3)))
@@ -51,7 +51,7 @@ year = Scenario("mixed", (
     Stream("through a partner", day, runs=40, revenue_per_run=1200),
     Stream("direct", day, runs=20, revenue_per_run=2400),
 ), fixed_costs=3000, fixed_hours=100)
-print(scenario_table([run(year, rates=Rates({"founder": 800}), contributions=0.25)]))
+print(scenario_table([run_year(year, rates=Rates({"founder": 800}), contributions=0.25)]))
 ```
 
 ## The agent skill

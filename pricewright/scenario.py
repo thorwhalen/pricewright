@@ -5,14 +5,20 @@ given mix earns per hour actually worked, because channels pay very different am
 for the same delivered day (a day subcontracted at someone else's rate, a day sold
 directly, seats sold one by one). A :class:`Scenario` is that year: a few
 :class:`Stream` (an offering, how many runs, and what the channel pays per run), plus
-the fixed costs and hours of the year that belong to no single run. :func:`run`
-prices each offering with :func:`~pricewright.model.price` for its hours, so the effort
-model is the one of the rate card, and returns a :class:`YearResult`.
+the fixed costs and hours of the year that belong to no single run. :func:`run_year`
+returns a :class:`YearResult`.
+
+The year is counted from the offering's own efforts and costs, not from its quote: a
+quote spreads development over ``amortize_runs`` and adds contingency, margin and
+markup, which a year must not count. Here development is counted once per stream
+(``develop=False`` when the material was made in an earlier year or is someone else's),
+delivery and preparation once per run, costs at what is paid out (no markup), and the
+hours of roles other than the owner's are paid to others at their rate.
 
 What the channel pays defaults to the offering's own price; give ``revenue_per_run``
-when the channel sets it. Social contributions (or any levy on revenue) are a seam:
-``contributions=`` is a share of revenue or a function of it, so a real tax model can
-replace the flat rate.
+when the channel sets it (the whole run's revenue, not a seat's). Social contributions
+are a seam: ``contributions=`` is a share of revenue, or a function of the year's
+:class:`Takings` (so a regime levied on profit can be written).
 
 >>> from pricewright import Offering, Effort, Rates
 >>> day = Offering("workshop day", "training", "per_session", contact_hours=7,
@@ -21,44 +27,54 @@ replace the flat rate.
 ...     Stream("subcontracted", day, runs=40, revenue_per_run=1200),
 ...     Stream("direct", day, runs=20, revenue_per_run=2400),
 ... ), fixed_costs=3000, fixed_hours=100)
->>> r = run(year, rates=Rates({"founder": 800}), contributions=0.25)
+>>> r = run_year(year, rates=Rates({"founder": 800}), contributions=0.25)
 >>> r.revenue, r.net, round(r.days_worked, 1), round(r.net_per_day_worked)
 (96000.0, 69000.0, 100.0, 690)
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field, replace
-from math import isnan, nan
+from collections.abc import Callable, Collection, Iterable, Sequence
+from dataclasses import dataclass, replace
+from math import isfinite, isnan, nan
 
 from pricewright.base import Offering, Rates
-from pricewright.model import Quote, price
+from pricewright.model import price
 
-Contributions = float | Callable[[float], float]
-"""A share of revenue in [0, 1), or a function from a year's revenue to what is owed on it."""
+
+def _check_amount(name: str, value: float | None, label: str) -> None:
+    if value is not None and not (isfinite(value) and value >= 0):
+        raise ValueError(f"{label}: {name} must be a finite number >= 0; got {value}")
 
 
 @dataclass(frozen=True)
 class Stream:
     """One line of the year's mix: ``runs`` runs of ``offering``, sold through ``channel``.
 
-    ``revenue_per_run``: what the channel pays for one run, before contributions; ``None``
-    takes the offering's own price. ``direct_cost_per_run``: third-party costs of one run;
-    ``None`` takes the offering's own direct costs. Fees (``fees_pct``, ``fees_fixed_per_txn``
-    of the offering) are taken on the revenue the channel pays.
+    ``revenue_per_run``: what the channel pays for one whole run (for an offering sold per
+    seat, the seats' total), before contributions; ``None`` takes the offering's own price,
+    and then its own fees. ``fees_per_run``: fees on one run; ``None`` means the offering's
+    fees when the offering's price is used, none when the channel sets the revenue (an
+    invoice to a partner pays no card fees). ``direct_cost_per_run``: paid out per run;
+    ``None`` takes the offering's own costs, without markup. ``delivered_days_per_run``:
+    ``None`` takes the contact hours over the working day, and stays unknown for an
+    offering with no contact hours (a film, a subscription). ``develop``: whether the
+    offering's development is done (and counted) this year, once for the stream.
     """
 
     name: str
     offering: Offering
     runs: float
     revenue_per_run: float | None = None
+    fees_per_run: float | None = None
     direct_cost_per_run: float | None = None
+    delivered_days_per_run: float | None = None
+    develop: bool = True
     channel: str = ""
 
     def __post_init__(self):
-        if self.runs < 0:
-            raise ValueError(f"{self.name}: runs must be >= 0; got {self.runs}")
+        for attr in ("runs", "revenue_per_run", "fees_per_run", "direct_cost_per_run", "delivered_days_per_run"):
+            _check_amount(attr, getattr(self, attr), self.name)
 
 
 @dataclass(frozen=True)
@@ -71,6 +87,13 @@ class Scenario:
     fixed_hours: float = 0.0
     notes: tuple[str, ...] = ()
 
+    def __post_init__(self):
+        _check_amount("fixed_costs", self.fixed_costs, self.name)
+        _check_amount("fixed_hours", self.fixed_hours, self.name)
+        names = [s.name for s in self.streams]
+        if len(set(names)) != len(names):
+            raise ValueError(f"{self.name}: two streams share a name: {names}")
+
 
 @dataclass(frozen=True)
 class StreamResult:
@@ -79,21 +102,40 @@ class StreamResult:
     name: str
     channel: str
     runs: float
-    delivered_days: float
+    delivered_days: float  # nan when unknown
     revenue: float
     fees: float
     direct_costs: float
-    hours: float
-    quote: Quote = field(repr=False, compare=False)
+    paid_to_others: float  # the hours of roles other than the owner's, at their rate
+    hours: float  # the owner's hours
 
     @property
     def earned(self) -> float:
-        """Revenue less fees and direct costs, before contributions and the year's fixed costs."""
-        return self.revenue - self.fees - self.direct_costs
+        """Revenue less fees, direct costs and what is paid to others, before contributions and fixed costs."""
+        return self.revenue - self.fees - self.direct_costs - self.paid_to_others
 
     @property
     def earned_per_hour(self) -> float:
         return self.earned / self.hours if self.hours else nan
+
+
+@dataclass(frozen=True)
+class Takings:
+    """The year before contributions: what a contributions function is given."""
+
+    revenue: float
+    fees: float
+    direct_costs: float
+    paid_to_others: float
+    fixed_costs: float
+
+    @property
+    def profit(self) -> float:
+        return self.revenue - self.fees - self.direct_costs - self.paid_to_others - self.fixed_costs
+
+
+Contributions = float | Callable[[Takings], float]
+"""A share of revenue in [0, 1), or a function from the year's :class:`Takings` to what is owed on it."""
 
 
 @dataclass(frozen=True)
@@ -102,22 +144,40 @@ class YearResult:
 
     scenario: str
     streams: tuple[StreamResult, ...]
-    revenue: float
+    takings: Takings
     contributions: float
-    fees: float
-    direct_costs: float
-    fixed_costs: float
-    hours_worked: float
+    hours_worked: float  # the owner's
     hours_per_day: float
 
     @property
+    def revenue(self) -> float:
+        return self.takings.revenue
+
+    @property
+    def fees(self) -> float:
+        return self.takings.fees
+
+    @property
+    def direct_costs(self) -> float:
+        return self.takings.direct_costs
+
+    @property
+    def paid_to_others(self) -> float:
+        return self.takings.paid_to_others
+
+    @property
+    def fixed_costs(self) -> float:
+        return self.takings.fixed_costs
+
+    @property
     def net(self) -> float:
-        """Left after contributions, fees, direct and fixed costs (before income tax)."""
-        return self.revenue - self.contributions - self.fees - self.direct_costs - self.fixed_costs
+        """Left after contributions, fees, direct, others' and fixed costs (before income tax)."""
+        return self.takings.profit - self.contributions
 
     @property
     def delivered_days(self) -> float:
-        return sum(s.delivered_days for s in self.streams)
+        """Days delivered; ``nan`` when a stream that ran has no known delivered days."""
+        return sum(s.delivered_days for s in self.streams if s.runs)
 
     @property
     def days_worked(self) -> float:
@@ -125,7 +185,8 @@ class YearResult:
 
     @property
     def net_per_delivered_day(self) -> float:
-        return self.net / self.delivered_days if self.delivered_days else nan
+        days = self.delivered_days
+        return self.net / days if days and not isnan(days) else nan
 
     @property
     def net_per_day_worked(self) -> float:
@@ -136,53 +197,88 @@ class YearResult:
         return self.net / self.hours_worked if self.hours_worked else nan
 
 
-def _owed(contributions: Contributions, revenue: float) -> float:
+def _owed(contributions: Contributions, takings: Takings) -> float:
     if callable(contributions):
-        return float(contributions(revenue))
+        owed = float(contributions(takings))
+        if not (isfinite(owed) and 0 <= owed <= max(takings.revenue, 0.0)):
+            raise ValueError(f"contributions must be finite, >= 0 and at most the revenue ({takings.revenue}); got {owed}")
+        return owed
     if not 0 <= contributions < 1:
-        raise ValueError(f"contributions is a share of revenue in [0, 1) or a function of revenue; got {contributions}")
-    return revenue * contributions
+        raise ValueError(f"contributions is a share of revenue in [0, 1) or a function of the takings; got {contributions}")
+    return takings.revenue * contributions
 
 
-def run(
+def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None) -> StreamResult:
+    o = s.offering
+
+    def times(per: str) -> float:
+        """How often a line counts in the year: development once (if done this year), the rest per run."""
+        if per == "development":
+            return 1.0 if s.develop and s.runs else 0.0
+        return s.runs * (o.participants_expected if per == "participant" else 1.0)
+
+    own = paid = 0.0
+    for e in o.efforts:
+        hours = e.hours * times(e.per)
+        if own_roles is None or e.role in own_roles:
+            own += hours
+        else:
+            paid += hours * rates.hourly(e.role)
+    if s.revenue_per_run is None:
+        per_run = price(o, rates).revenue
+        fees = per_run * o.fees_pct + o.fees_fixed_per_txn * o.transactions if s.fees_per_run is None else s.fees_per_run
+    else:
+        per_run, fees = s.revenue_per_run, s.fees_per_run or 0.0
+    if s.direct_cost_per_run is None:
+        direct = sum(c.amount * times(c.per) for c in o.costs)  # paid out: no markup
+    else:
+        direct = s.direct_cost_per_run * s.runs
+    if s.delivered_days_per_run is not None:
+        days = s.delivered_days_per_run * s.runs
+    else:
+        days = s.runs * o.contact_hours / rates.hours_per_day if o.contact_hours else (0.0 if not s.runs else nan)
+    return StreamResult(
+        name=s.name,
+        channel=s.channel,
+        runs=s.runs,
+        delivered_days=days,
+        revenue=s.runs * per_run,
+        fees=s.runs * fees,
+        direct_costs=direct,
+        paid_to_others=paid,
+        hours=own,
+    )
+
+
+def run_year(
     scenario: Scenario,
     *,
     rates: Rates | None = None,
     contributions: Contributions = 0.0,
-    pricer: Callable[..., Quote] = price,
+    own_roles: Collection[str] | None = None,
 ) -> YearResult:
-    """The year of ``scenario``: each stream priced by ``pricer`` for its hours, then summed with the year's fixed parts."""
+    """The year of ``scenario``.
+
+    ``own_roles``: the roles whose hours are the owner's (``None``: every role); the
+    hours of the others are paid to them at their rate in ``rates``.
+    """
     rates = rates or Rates()
-    results = []
-    for s in scenario.streams:
-        q = pricer(s.offering, rates)
-        per_run = q.revenue if s.revenue_per_run is None else s.revenue_per_run
-        o = s.offering
-        fees = per_run * o.fees_pct + o.fees_fixed_per_txn * o.transactions
-        direct = q.direct_total if s.direct_cost_per_run is None else s.direct_cost_per_run
-        results.append(
-            StreamResult(
-                name=s.name,
-                channel=s.channel,
-                runs=s.runs,
-                delivered_days=s.runs * o.contact_hours / rates.hours_per_day,
-                revenue=s.runs * per_run,
-                fees=s.runs * fees,
-                direct_costs=s.runs * direct,
-                hours=s.runs * q.hours_total,
-                quote=q,
-            )
-        )
-    revenue = float(sum(r.revenue for r in results))
+    if not rates.hours_per_day > 0:
+        raise ValueError(f"rates.hours_per_day must be > 0; got {rates.hours_per_day}")
+    streams = tuple(_stream_year(s, rates, own_roles) for s in scenario.streams)
+    takings = Takings(
+        revenue=float(sum(r.revenue for r in streams)),
+        fees=sum(r.fees for r in streams),
+        direct_costs=sum(r.direct_costs for r in streams),
+        paid_to_others=sum(r.paid_to_others for r in streams),
+        fixed_costs=scenario.fixed_costs,
+    )
     return YearResult(
         scenario=scenario.name,
-        streams=tuple(results),
-        revenue=revenue,
-        contributions=_owed(contributions, revenue),
-        fees=sum(r.fees for r in results),
-        direct_costs=sum(r.direct_costs for r in results),
-        fixed_costs=scenario.fixed_costs,
-        hours_worked=sum(r.hours for r in results) + scenario.fixed_hours,
+        streams=streams,
+        takings=takings,
+        contributions=_owed(contributions, takings),
+        hours_worked=sum(r.hours for r in streams) + scenario.fixed_hours,
         hours_per_day=rates.hours_per_day,
     )
 
@@ -210,7 +306,7 @@ def sensitivity(
 
     For instance ``sensitivity(year, lambda s, v: with_stream(s, "direct", runs=v), [10, 20, 30], rates=...)``.
     """
-    return [(v, run(vary(scenario, v), **run_kwargs)) for v in values]
+    return [(v, run_year(vary(scenario, v), **run_kwargs)) for v in values]
 
 
 def scenario_table(results: Sequence[YearResult], *, currency: str = "") -> str:
@@ -220,14 +316,18 @@ def scenario_table(results: Sequence[YearResult], *, currency: str = "") -> str:
     def m(x: float) -> str:
         return "n/a" if isnan(x) else f"{x:,.0f}{cur}"
 
+    def d(x: float) -> str:
+        return "n/a" if isnan(x) else f"{x:,.1f}"
+
     rows = [
-        ("delivered days", lambda r: f"{r.delivered_days:,.1f}"),
+        ("delivered days", lambda r: d(r.delivered_days)),
         ("revenue", lambda r: m(r.revenue)),
         ("contributions", lambda r: m(r.contributions)),
         ("fees and direct costs", lambda r: m(r.fees + r.direct_costs)),
+        ("paid to others", lambda r: m(r.paid_to_others)),
         ("fixed costs", lambda r: m(r.fixed_costs)),
         ("net", lambda r: m(r.net)),
-        ("days worked", lambda r: f"{r.days_worked:,.1f}"),
+        ("days worked", lambda r: d(r.days_worked)),
         ("net per delivered day", lambda r: m(r.net_per_delivered_day)),
         ("net per day worked", lambda r: m(r.net_per_day_worked)),
         ("net per hour", lambda r: m(r.net_per_hour)),

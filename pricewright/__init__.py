@@ -26,7 +26,7 @@ from pricewright.model import Quote, price
 from pricewright.ratecard import Finding, check_card
 from pricewright.report import render
 from pricewright.research import Comparable, load_packet, position
-from pricewright.scenario import Scenario, Stream, YearResult
+from pricewright.scenario import Scenario, Stream, YearResult, run_year
 from pricewright.spec import Card, build_card, load_spec, make_offering
 from pricewright.specialties import Specialty, get_specialty, register, specialties, template
 from pricewright.travel import TravelPolicy, Trip, travel_addon
@@ -57,6 +57,7 @@ __all__ = [
     "price",
     "register",
     "render",
+    "run_year",
     "specialties",
     "template",
     "travel_addon",
