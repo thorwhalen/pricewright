@@ -10,8 +10,8 @@ returns a :class:`YearResult`.
 
 The year is counted from the offering's own efforts and costs, not from its quote: a
 quote spreads development over ``amortize_runs`` and adds contingency, margin and
-markup, which a year must not count. Here development is counted once per offering, by
-the first stream that sells it (``develop=False`` when the material was made in an earlier
+markup, which a year must not count. Here development is counted once per course (a
+stream's ``material``, by default its offering's name), by the first stream that sells it (``develop=False`` when the material was made in an earlier
 year or is someone else's; a stream with no runs still counts it, for material made this
 year and sold next),
 delivery and preparation once per run, costs at what is paid out (no markup), and the
@@ -61,8 +61,9 @@ class Stream:
     costs still count); ``None`` takes them, without markup. ``delivered_days_per_run``:
     ``None`` takes the contact hours over the working day, and stays unknown for an
     offering with no contact hours (a film, a subscription). ``develop``: whether the
-    offering's development is done (and counted) this year; it is counted once per offering
-    however many streams sell it.
+    offering's development is done (and counted) this year; it is counted once per
+    ``material`` (the course; by default the offering's name), however many streams and
+    formats sell it: an intra day and an open seat of one course share one development.
     """
 
     name: str
@@ -74,6 +75,12 @@ class Stream:
     delivered_days_per_run: float | None = None
     develop: bool = True
     channel: str = ""
+    material: str | None = None
+
+    @property
+    def course(self) -> str:
+        """What groups development: ``material``, or the offering's name."""
+        return self.material if self.material is not None else self.offering.name
 
     def __post_init__(self):
         for attr in ("runs", "revenue_per_run", "fees_per_run", "direct_cost_per_run", "delivered_days_per_run"):
@@ -266,12 +273,12 @@ def run_year(
     rates = rates or Rates()
     if not rates.hours_per_day > 0:
         raise ValueError(f"rates.hours_per_day must be > 0; got {rates.hours_per_day}")
-    developed: list[Offering] = []
+    developed: set[str] = set()
 
     def develop_here(s: Stream) -> bool:
-        if not s.develop or s.offering in developed:
+        if not s.develop or s.course in developed:
             return False
-        developed.append(s.offering)
+        developed.add(s.course)
         return True
 
     streams = tuple(_stream_year(s, rates, own_roles, develop=develop_here(s)) for s in scenario.streams)

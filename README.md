@@ -39,7 +39,7 @@ Baseline research packets (dated 2026-10) ship in `pricewright/data/packets/`. R
 
 ## A year of mixed work
 
-A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering's own efforts and costs (development once a year, not amortised; costs as paid out, without markup):
+A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering's own efforts and costs (development once a year per course, grouped by the offering's name or a stream's `material`, not amortised; costs as paid out, without markup):
 
 ```python
 from pricewright import Effort, Offering, Rates

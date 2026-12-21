@@ -6,6 +6,7 @@ import pytest
 
 from pricewright import Cost, Effort, Offering, Rates
 from pricewright.scenario import Scenario, Stream, Takings, run_year, scenario_table, sensitivity, with_stream
+from pricewright.specialties.training import open_workshop, private_workshop
 
 RATES = Rates({"founder": 800, "facilitator": 560})
 DAY = Offering("workshop day", "training", "per_session", contact_hours=7,
@@ -113,3 +114,14 @@ def test_development_is_counted_once_per_offering_and_even_before_any_run():
     assert r.direct_costs == 2000 + 4 * 100  # the override replaces per-run costs, not development
     ahead = run_year(Scenario("next year's course", (Stream("build", DAY, runs=0),)), rates=RATES)
     assert ahead.hours_worked == 70 and ahead.revenue == 0
+
+
+def test_one_course_in_two_formats_is_developed_once():
+    intra, seats = private_workshop(name="course"), open_workshop(name="course")
+    assert intra != seats
+    both = run_year(Scenario("two formats", (Stream("intra", intra, runs=3), Stream("open", seats, runs=2))), rates=RATES)
+    intra_only = run_year(Scenario("intra", (Stream("intra", intra, runs=3),)), rates=RATES)
+    seats_no_dev = run_year(Scenario("open", (Stream("open", seats, runs=2, develop=False),)), rates=RATES)
+    assert both.hours_worked == intra_only.hours_worked + seats_no_dev.hours_worked
+    apart = run_year(Scenario("two courses", (Stream("a", intra, runs=3), Stream("b", seats, runs=2, material="another"))), rates=RATES)
+    assert apart.hours_worked > both.hours_worked
