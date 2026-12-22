@@ -20,6 +20,7 @@ A ``scenarios:`` list adds years of mixed work (see :mod:`pricewright.scenario`)
         own_roles: [founder]         # whose hours are yours (default: every role)
         fixed_costs: 3000
         fixed_hours: 100
+        contact_day_hours: 7       # contact hours in one delivered day (default: rates.hours_per_day)
         streams:
           - {offering: talk, runs: 10}                  # sold at the card's price
           - {offering: talk, name: partner, runs: 5, revenue_per_run: 600}
@@ -56,7 +57,7 @@ _OFFERING_FIELDS = {
     "includes",
     "notes",
 }
-_SCENARIO_KEYS = {"name", "streams", "fixed_costs", "fixed_hours", "contributions", "own_roles"}
+_SCENARIO_KEYS = {"name", "streams", "fixed_costs", "fixed_hours", "contributions", "own_roles", "contact_day_hours"}
 _STREAM_KEYS = {f.name for f in fields(Stream)}
 _NUMBER_KEYS = {
     "runs",
@@ -67,6 +68,8 @@ _NUMBER_KEYS = {
     "fixed_costs",
     "fixed_hours",
     "contributions",
+    "seats",
+    "contact_day_hours",
 }
 
 
@@ -205,6 +208,8 @@ def _check_keys(item: Any, allowed: set[str], where: str) -> dict:
         raise ValueError(f"{where}: unknown keys {unknown}; allowed: {sorted(allowed)}")
     out = {k: v for k, v in item.items() if v is not None}
     for k in sorted(_NUMBER_KEYS & set(out)):
+        if k == "contributions" and callable(out[k]):  # a spec built in Python
+            continue
         if isinstance(out[k], bool) or not isinstance(out[k], (int, float)):
             raise TypeError(f"{where}: {k} must be a number; got {out[k]!r}")
     return out
@@ -228,7 +233,10 @@ def _stream(item: Any, entries: Mapping[str, Entry], where: str) -> Stream:
         raise KeyError(f"{where}: no offering {key!r}; offerings: {list(entries)}")
     quote = entries[key].quote
     kwargs = {**item, "offering": quote.offering, "name": str(item.get("name", key))}
-    kwargs.setdefault("revenue_per_run", quote.revenue)  # the price the card prints
+    seats = kwargs.get("seats")
+    per_seat = seats is not None and quote.offering.unit == "per_person"
+    # the price the card prints: per seat times the channel's fill, else per run
+    kwargs.setdefault("revenue_per_run", quote.unit_price * seats if per_seat else quote.revenue)
     return Stream(**kwargs)
 
 
@@ -259,7 +267,13 @@ def _years(spec: Mapping, rates: Rates, entries: Sequence[Entry]):
             fixed_costs=sc.get("fixed_costs", 0.0),
             fixed_hours=sc.get("fixed_hours", 0.0),
         )
-        yield run_year(scenario, rates=rates, contributions=sc.get("contributions", 0.0), own_roles=own_roles)
+        yield run_year(
+            scenario,
+            rates=rates,
+            contributions=sc.get("contributions", 0.0),
+            own_roles=own_roles,
+            contact_day_hours=sc.get("contact_day_hours"),
+        )
 
 
 def build_card(spec: Mapping, *, rounder=nice_round) -> Card:

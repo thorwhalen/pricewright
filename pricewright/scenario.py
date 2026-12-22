@@ -18,7 +18,9 @@ year and sold next),
 delivery and preparation once per run, costs at what is paid out (no markup), and the
 hours of roles other than the owner's are paid to others at their rate.
 
-What the channel pays defaults to the offering's own price; give ``revenue_per_run``
+What the channel pays defaults to the offering's own price; give ``seats`` when a
+channel fills the room differently from the offering's expected fill (the price per seat
+stays; per-participant costs and fees follow), and ``revenue_per_run``
 when the channel sets it (the whole run's revenue, not a seat's). Social contributions
 are a seam: ``contributions=`` is a share of revenue, or a function of the year's
 :class:`Takings` (so a regime levied on profit can be written).
@@ -61,7 +63,12 @@ class Stream:
     run, in place of the offering's per-run and per-participant costs (its development
     costs still count); ``None`` takes them, without markup. ``delivered_days_per_run``:
     ``None`` takes the contact hours over the working day, and stays unknown for an
-    offering with no contact hours (a film, a subscription). ``develop``: whether the
+    offering with no contact hours (a film, a subscription). ``seats``: how many attend a run sold
+    through this channel (``None``: the offering's ``participants_expected``). Per-participant
+    hours, costs and per-seat fees use it, and a per-person offering's default revenue is its
+    price per seat (quoted at the expected fill) times ``seats``. A stream with ``runs=0`` still
+    counts its development: a sensitivity sweep over ``runs`` keeps the cost of a course made
+    this year (give ``develop=False`` to drop it). ``develop``: whether the
     offering's development is done (and counted) this year; it is counted once per course,
     however many streams sell it, and the first stream that develops it carries it in its own
     figures (the year's totals do not depend on the order). ``material`` names the course: give one ``material`` to an
@@ -79,6 +86,7 @@ class Stream:
     develop: bool = True
     channel: str = ""
     material: str | None = None
+    seats: float | None = None
 
     @property
     def development(self) -> tuple:
@@ -97,7 +105,14 @@ class Stream:
         return ("material", self.material) if self.material is not None else (self.offering.name, self.development)
 
     def __post_init__(self):
-        for attr in ("runs", "revenue_per_run", "fees_per_run", "direct_cost_per_run", "delivered_days_per_run"):
+        for attr in (
+            "runs",
+            "revenue_per_run",
+            "fees_per_run",
+            "direct_cost_per_run",
+            "delivered_days_per_run",
+            "seats",
+        ):
             _check_amount(attr, getattr(self, attr), self.name)
 
 
@@ -234,14 +249,18 @@ def _owed(contributions: Contributions, takings: Takings) -> float:
     return takings.revenue * contributions
 
 
-def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None, *, develop: bool) -> StreamResult:
+def _stream_year(
+    s: Stream, rates: Rates, own_roles: Collection[str] | None, *, develop: bool, contact_day_hours: float
+) -> StreamResult:
     o = s.offering
+    seats = o.participants_expected if s.seats is None else s.seats
+    transactions = seats if o.unit == "per_person" else o.transactions
 
     def times(per: str) -> float:
         """How often a line counts in the year: development once (if done here), the rest per run."""
         if per == "development":
             return 1.0 if develop else 0.0
-        return s.runs * (o.participants_expected if per == "participant" else 1.0)
+        return s.runs * (seats if per == "participant" else 1.0)
 
     own = paid = 0.0
     for e in o.efforts:
@@ -250,8 +269,13 @@ def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None, *, 
             own += hours
         else:
             paid += hours * rates.hourly(e.role)
-    per_run = price(o, rates).revenue if s.revenue_per_run is None else s.revenue_per_run
-    fees = per_run * o.fees_pct + o.fees_fixed_per_txn * o.transactions if s.fees_per_run is None else s.fees_per_run
+    if s.revenue_per_run is not None:
+        per_run = s.revenue_per_run
+    elif o.unit == "per_person":
+        per_run = price(o, rates).unit_price * seats
+    else:
+        per_run = price(o, rates).revenue
+    fees = per_run * o.fees_pct + o.fees_fixed_per_txn * transactions if s.fees_per_run is None else s.fees_per_run
     development_costs = sum(c.amount * times(c.per) for c in o.costs if c.per == "development")
     if s.direct_cost_per_run is None:
         direct = sum(c.amount * times(c.per) for c in o.costs if c.per != "development")  # paid out: no markup
@@ -260,7 +284,7 @@ def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None, *, 
     if s.delivered_days_per_run is not None:
         days = s.delivered_days_per_run * s.runs
     else:
-        days = s.runs * o.contact_hours / rates.hours_per_day if o.contact_hours else (0.0 if not s.runs else nan)
+        days = s.runs * o.contact_hours / contact_day_hours if o.contact_hours else (0.0 if not s.runs else nan)
     return StreamResult(
         name=s.name,
         channel=s.channel,
@@ -274,26 +298,50 @@ def _stream_year(s: Stream, rates: Rates, own_roles: Collection[str] | None, *, 
     )
 
 
+def _refuse_split_course(streams: Sequence[Stream]) -> None:
+    """Refuse one course developed twice: some of its streams name a ``material``, others do not."""
+    named: dict[tuple, set[bool]] = {}
+    for s in streams:
+        if s.develop and s.development:
+            named.setdefault((s.offering.name, s.development), set()).add(s.material is not None)
+    for (name, _), kinds in named.items():
+        if len(kinds) > 1:
+            raise ValueError(
+                f"offering {name!r}: some streams name a material and others do not, so its development would count"
+                " twice; give them all the same material (or set develop=False on those that reuse it)"
+            )
+
+
 def run_year(
     scenario: Scenario,
     *,
     rates: Rates | None = None,
     contributions: Contributions = 0.0,
     own_roles: Collection[str] | None = None,
+    contact_day_hours: float | None = None,
 ) -> YearResult:
     """The year of ``scenario``.
 
     ``own_roles``: the roles whose hours are the owner's (``None``: every role); the
     hours of the others are paid to them at their rate in ``rates``.
+
+    ``contact_day_hours``: the contact hours that make one delivered day (``None``:
+    ``rates.hours_per_day``, so a 7-hour day of a 8-hour working day counts 0.875).
     """
     rates = rates or Rates()
     if not rates.hours_per_day > 0:
         raise ValueError(f"rates.hours_per_day must be > 0; got {rates.hours_per_day}")
-    developed: dict[tuple, tuple] = {}
+    contact_day_hours = rates.hours_per_day if contact_day_hours is None else contact_day_hours
+    if not (isfinite(contact_day_hours) and contact_day_hours > 0):
+        raise ValueError(f"contact_day_hours must be a finite number > 0; got {contact_day_hours}")
+    _refuse_split_course(scenario.streams)
+    developed: set[tuple] = set()
 
     seen: dict[tuple, tuple] = {}
 
     def develop_here(s: Stream) -> bool:
+        if not s.develop and not s.development:  # borrows the material: nothing to compare or count
+            return False
         if seen.setdefault(s.course, s.development) != s.development:
             raise ValueError(
                 f"streams of material {s.material!r} have different development lines; give them the same offering"
@@ -301,10 +349,13 @@ def run_year(
             )
         if not s.develop or s.course in developed:
             return False
-        developed[s.course] = s.development
+        developed.add(s.course)
         return True
 
-    streams = tuple(_stream_year(s, rates, own_roles, develop=develop_here(s)) for s in scenario.streams)
+    streams = tuple(
+        _stream_year(s, rates, own_roles, develop=develop_here(s), contact_day_hours=contact_day_hours)
+        for s in scenario.streams
+    )
     takings = Takings(
         revenue=float(sum(r.revenue for r in streams)),
         fees=sum(r.fees for r in streams),

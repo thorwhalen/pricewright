@@ -142,3 +142,34 @@ def test_a_wrong_spec_is_refused(break_it, error, message):
     break_it(spec)
     with pytest.raises(error, match=message):
         build_card(spec)
+
+
+def test_own_roles_and_material_change_the_year():
+    """Each of these settings, dropped by the loader, must show in the figures."""
+    spec = {
+        "rates": {"day_rates": {"founder": 800, "helper": 400}},
+        "offerings": [{"id": "day", "specialty": "training", "template": "private_workshop"}],
+        "scenarios": [
+            {
+                "name": "y",
+                "own_roles": ["helper"],
+                "fixed_hours": 3,
+                "streams": [
+                    {"offering": "day", "name": "one", "runs": 1, "material": "m"},
+                    {"offering": "day", "name": "two", "runs": 1, "material": "n"},
+                ],
+            }
+        ],
+    }
+    year = build_card(spec).years[0]
+    assert year.hours_worked == 3 and year.paid_to_others > 0  # every offering hour is someone else's
+    spec["scenarios"][0]["streams"][1]["material"] = "m"
+    assert build_card(spec).years[0].paid_to_others < year.paid_to_others  # developed once, not twice
+
+
+def test_seats_and_contact_day_and_callable_contributions():
+    spec = _spec()
+    spec["scenarios"][0].update(contributions=lambda t: 5.0, contact_day_hours=1)
+    year = build_card(spec).years[0]
+    assert year.contributions == 5.0
+    assert year.delivered_days == 10 * build_card(spec)["talk"].quote.offering.contact_hours
