@@ -45,12 +45,22 @@ A rate card says what a day costs; a plan also needs what a year of a given mix 
 from pricewright import Effort, Offering, Rates
 from pricewright.scenario import Scenario, Stream, run_year, scenario_table
 
-day = Offering("workshop day", "training", "per_session", contact_hours=7,
-               efforts=(Effort("delivery", 7), Effort("preparation", 3)))
-year = Scenario("mixed", (
-    Stream("through a partner", day, runs=40, revenue_per_run=1200),
-    Stream("direct", day, runs=20, revenue_per_run=2400),
-), fixed_costs=3000, fixed_hours=100)
+day = Offering(
+    "workshop day",
+    "training",
+    "per_session",
+    contact_hours=7,
+    efforts=(Effort("delivery", 7), Effort("preparation", 3)),
+)
+year = Scenario(
+    "mixed",
+    (
+        Stream("through a partner", day, runs=40, revenue_per_run=1200),
+        Stream("direct", day, runs=20, revenue_per_run=2400),
+    ),
+    fixed_costs=3000,
+    fixed_hours=100,
+)
 print(scenario_table([run_year(year, rates=Rates({"founder": 800}), contributions=0.25)]))
 ```
 

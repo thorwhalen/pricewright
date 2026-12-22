@@ -228,7 +228,9 @@ def _owed(contributions: Contributions, takings: Takings) -> float:
             raise ValueError(f"contributions must be finite and >= 0; got {owed}")
         return owed
     if not 0 <= contributions < 1:
-        raise ValueError(f"contributions is a share of revenue in [0, 1) or a function of the takings; got {contributions}")
+        raise ValueError(
+            f"contributions is a share of revenue in [0, 1) or a function of the takings; got {contributions}"
+        )
     return takings.revenue * contributions
 
 
