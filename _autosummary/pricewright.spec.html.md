@@ -31,7 +31,9 @@ scenarios:
 ```
 
 A stream’s `offering` is an offering’s `id`, its `name` defaults to that id, and
-its other keys are the fields of [`Stream`](pricewright.scenario.html.md#pricewright.scenario.Stream).
+its other keys are the fields of [`Stream`](pricewright.scenario.html.md#pricewright.scenario.Stream) (`seats`, say).
+`rates.contact_day_hours` sets the contact hours in one delivered day (default:
+`rates.hours_per_day`). A spec built in Python may give `contributions` as a function.
 
 ### Functions
 

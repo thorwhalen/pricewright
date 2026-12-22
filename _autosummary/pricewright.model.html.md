@@ -77,6 +77,13 @@ target rate with contingency and margin.
 * **Type:**
   Effective hourly over fully priced hourly
 
+#### revenue_for(seats=None)
+
+One run’s revenue when `seats` attend: per seat for a per-person price, else the run’s price.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 #### *property* target_hourly *: [float](https://docs.python.org/3/builtins/functions.html#float)*
 
 The hours-weighted target hourly rate of the roles involved.

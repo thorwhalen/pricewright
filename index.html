@@ -171,17 +171,27 @@
 </section>
 <section id="a-year-of-mixed-work">
 <h2>A year of mixed work<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#a-year-of-mixed-work" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#a-year-of-mixed-work'">¶</a></h2>
-<p>A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering’s own efforts and costs (development once a year per course, which a stream’s <code class="docutils literal notranslate"><span class="pre">material</span></code> names, not amortised; costs as paid out, without markup):</p>
+<p>A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering’s own efforts and costs (development once a year per course, which a stream’s <code class="docutils literal notranslate"><span class="pre">material</span></code> names, not amortised; costs as paid out, without markup). A stream’s <code class="docutils literal notranslate"><span class="pre">seats</span></code> sets how full a channel’s room is, and <code class="docutils literal notranslate"><span class="pre">run_year(...,</span> <span class="pre">contact_day_hours=7)</span></code> what counts as one delivered day:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">pricewright</span><span class="w"> </span><span class="kn">import</span> <span class="n">Effort</span><span class="p">,</span> <span class="n">Offering</span><span class="p">,</span> <span class="n">Rates</span>
 </span><span id="line-2"><span class="kn">from</span><span class="w"> </span><span class="nn">pricewright.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="n">Scenario</span><span class="p">,</span> <span class="n">Stream</span><span class="p">,</span> <span class="n">run_year</span><span class="p">,</span> <span class="n">scenario_table</span>
 </span><span id="line-3">
-</span><span id="line-4"><span class="n">day</span> <span class="o">=</span> <span class="n">Offering</span><span class="p">(</span><span class="s2">"workshop day"</span><span class="p">,</span> <span class="s2">"training"</span><span class="p">,</span> <span class="s2">"per_session"</span><span class="p">,</span> <span class="n">contact_hours</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span>
-</span><span id="line-5">               <span class="n">efforts</span><span class="o">=</span><span class="p">(</span><span class="n">Effort</span><span class="p">(</span><span class="s2">"delivery"</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="n">Effort</span><span class="p">(</span><span class="s2">"preparation"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)))</span>
-</span><span id="line-6"><span class="n">year</span> <span class="o">=</span> <span class="n">Scenario</span><span class="p">(</span><span class="s2">"mixed"</span><span class="p">,</span> <span class="p">(</span>
-</span><span id="line-7">    <span class="n">Stream</span><span class="p">(</span><span class="s2">"through a partner"</span><span class="p">,</span> <span class="n">day</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">revenue_per_run</span><span class="o">=</span><span class="mi">1200</span><span class="p">),</span>
-</span><span id="line-8">    <span class="n">Stream</span><span class="p">(</span><span class="s2">"direct"</span><span class="p">,</span> <span class="n">day</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">revenue_per_run</span><span class="o">=</span><span class="mi">2400</span><span class="p">),</span>
-</span><span id="line-9"><span class="p">),</span> <span class="n">fixed_costs</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span> <span class="n">fixed_hours</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
-</span><span id="line-10"><span class="nb">print</span><span class="p">(</span><span class="n">scenario_table</span><span class="p">([</span><span class="n">run_year</span><span class="p">(</span><span class="n">year</span><span class="p">,</span> <span class="n">rates</span><span class="o">=</span><span class="n">Rates</span><span class="p">({</span><span class="s2">"founder"</span><span class="p">:</span> <span class="mi">800</span><span class="p">}),</span> <span class="n">contributions</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)]))</span>
+</span><span id="line-4"><span class="n">day</span> <span class="o">=</span> <span class="n">Offering</span><span class="p">(</span>
+</span><span id="line-5">    <span class="s2">"workshop day"</span><span class="p">,</span>
+</span><span id="line-6">    <span class="s2">"training"</span><span class="p">,</span>
+</span><span id="line-7">    <span class="s2">"per_session"</span><span class="p">,</span>
+</span><span id="line-8">    <span class="n">contact_hours</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span>
+</span><span id="line-9">    <span class="n">efforts</span><span class="o">=</span><span class="p">(</span><span class="n">Effort</span><span class="p">(</span><span class="s2">"delivery"</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="n">Effort</span><span class="p">(</span><span class="s2">"preparation"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)),</span>
+</span><span id="line-10"><span class="p">)</span>
+</span><span id="line-11"><span class="n">year</span> <span class="o">=</span> <span class="n">Scenario</span><span class="p">(</span>
+</span><span id="line-12">    <span class="s2">"mixed"</span><span class="p">,</span>
+</span><span id="line-13">    <span class="p">(</span>
+</span><span id="line-14">        <span class="n">Stream</span><span class="p">(</span><span class="s2">"through a partner"</span><span class="p">,</span> <span class="n">day</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">revenue_per_run</span><span class="o">=</span><span class="mi">1200</span><span class="p">),</span>
+</span><span id="line-15">        <span class="n">Stream</span><span class="p">(</span><span class="s2">"direct"</span><span class="p">,</span> <span class="n">day</span><span class="p">,</span> <span class="n">runs</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">revenue_per_run</span><span class="o">=</span><span class="mi">2400</span><span class="p">),</span>
+</span><span id="line-16">    <span class="p">),</span>
+</span><span id="line-17">    <span class="n">fixed_costs</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span>
+</span><span id="line-18">    <span class="n">fixed_hours</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+</span><span id="line-19"><span class="p">)</span>
+</span><span id="line-20"><span class="nb">print</span><span class="p">(</span><span class="n">scenario_table</span><span class="p">([</span><span class="n">run_year</span><span class="p">(</span><span class="n">year</span><span class="p">,</span> <span class="n">rates</span><span class="o">=</span><span class="n">Rates</span><span class="p">({</span><span class="s2">"founder"</span><span class="p">:</span> <span class="mi">800</span><span class="p">}),</span> <span class="n">contributions</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)]))</span>
 </span></code></pre></div>
 </div>
 </section>
@@ -218,7 +228,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 06:01 UTC from <a href="https://github.com/thorwhalen/pricewright/commit/651092048d9919bd65e39a565755ea9f598e3194">6510920</a> (main) · pricewright 0.0.3 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 06:52 UTC from <a href="https://github.com/thorwhalen/pricewright/commit/8567497122913840da8e2ebd7e7a806459911f7e">8567497</a> (main) · pricewright 0.0.4 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -240,7 +250,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=47de8214"></script>
+<script src="_static/documentation_options.js?v=8c5712d9"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

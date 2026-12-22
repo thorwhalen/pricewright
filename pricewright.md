@@ -1,4 +1,4 @@
-> built 2026-12-22 06:01 UTC from 6510920 (main) · pricewright 0.0.3. Details: build_info.json
+> built 2026-12-22 06:52 UTC from 8567497 (main) · pricewright 0.0.4. Details: build_info.json
 
 # index.html.md
 
@@ -43,18 +43,28 @@ Baseline research packets (dated 2026-10) ship in `pricewright/data/packets/`. R
 
 ## A year of mixed work
 
-A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering’s own efforts and costs (development once a year per course, which a stream’s `material` names, not amortised; costs as paid out, without markup):
+A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering’s own efforts and costs (development once a year per course, which a stream’s `material` names, not amortised; costs as paid out, without markup). A stream’s `seats` sets how full a channel’s room is, and `run_year(..., contact_day_hours=7)` what counts as one delivered day:
 
 ```python
 from pricewright import Effort, Offering, Rates
 from pricewright.scenario import Scenario, Stream, run_year, scenario_table
 
-day = Offering("workshop day", "training", "per_session", contact_hours=7,
-               efforts=(Effort("delivery", 7), Effort("preparation", 3)))
-year = Scenario("mixed", (
-    Stream("through a partner", day, runs=40, revenue_per_run=1200),
-    Stream("direct", day, runs=20, revenue_per_run=2400),
-), fixed_costs=3000, fixed_hours=100)
+day = Offering(
+    "workshop day",
+    "training",
+    "per_session",
+    contact_hours=7,
+    efforts=(Effort("delivery", 7), Effort("preparation", 3)),
+)
+year = Scenario(
+    "mixed",
+    (
+        Stream("through a partner", day, runs=40, revenue_per_run=1200),
+        Stream("direct", day, runs=20, revenue_per_run=2400),
+    ),
+    fixed_costs=3000,
+    fixed_hours=100,
+)
 print(scenario_table([run_year(year, rates=Rates({"founder": 800}), contributions=0.25)]))
 ```
 
@@ -249,6 +259,13 @@ target rate with contingency and margin.
 * **Type:**
   Effective hourly over fully priced hourly
 
+#### revenue_for(seats=None)
+
+One run’s revenue when `seats` attend: per seat for a per-person price, else the run’s price.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 #### *property* target_hourly *: [float](https://docs.python.org/3/builtins/functions.html#float)*
 
 The hours-weighted target hourly rate of the roles involved.
@@ -275,7 +292,7 @@ A year: its streams, plus the costs and hours that belong to no single run (tool
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-### *class* pricewright.Stream(name, offering, runs, revenue_per_run=None, fees_per_run=None, direct_cost_per_run=None, delivered_days_per_run=None, develop=True, channel='', material=None)
+### *class* pricewright.Stream(name, offering, runs, revenue_per_run=None, fees_per_run=None, direct_cost_per_run=None, delivered_days_per_run=None, develop=True, channel='', material=None, seats=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -287,8 +304,16 @@ seat, the seats’ total), before contributions; `None` takes the offering’s o
 (give `0` for a partner who pays by invoice). `direct_cost_per_run`: paid out per
 run, in place of the offering’s per-run and per-participant costs (its development
 costs still count); `None` takes them, without markup. `delivered_days_per_run`:
-`None` takes the contact hours over the working day, and stays unknown for an
-offering with no contact hours (a film, a subscription). `develop`: whether the
+`None` takes the contact hours over `contact_day_hours`, and stays unknown for an
+offering with no contact hours (a film, a subscription). `seats`: how many attend a run sold
+through this channel (`None`: the offering’s `participants_expected`). Per-participant
+hours, costs and per-seat fees use it, and a per-person offering’s default revenue is its
+price per seat (quoted at the expected fill) times `seats`. `seats` may not exceed
+`participants_cap`; `seats=0` is a run held empty: its hours and per-run costs
+still count, and a per-person offering earns nothing.
+
+A stream with `runs=0` still counts its development: a sensitivity sweep over `runs` keeps the cost of a course made
+this year (give `develop=False` to drop it). `develop`: whether the
 offering’s development is done (and counted) this year; it is counted once per course,
 however many streams sell it, and the first stream that develops it carries it in its own
 figures (the year’s totals do not depend on the order). `material` names the course: give one `material` to an
@@ -420,12 +445,15 @@ Price one offering from its effort and costs.
 * **Return type:**
   [`Quote`](_autosummary/pricewright.model.html.md#pricewright.model.Quote)
 
-### pricewright.run_year(scenario, `*`, rates=None, contributions=0.0, own_roles=None)
+### pricewright.run_year(scenario, `*`, rates=None, contributions=0.0, own_roles=None, contact_day_hours=None)
 
 The year of `scenario`.
 
 `own_roles`: the roles whose hours are the owner’s (`None`: every role); the
 hours of the others are paid to them at their rate in `rates`.
+
+`contact_day_hours`: the contact hours that make one delivered day (`None`:
+`rates.hours_per_day`, so a 7-hour day of an 8-hour working day counts 0.875).
 
 * **Return type:**
   [`YearResult`](_autosummary/pricewright.scenario.html.md#pricewright.scenario.YearResult)
@@ -638,6 +666,13 @@ target rate with contingency and margin.
 
 * **Type:**
   Effective hourly over fully priced hourly
+
+#### revenue_for(seats=None)
+
+One run’s revenue when `seats` attend: per seat for a per-person price, else the run’s price.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
 #### *property* target_hourly *: [float](https://docs.python.org/3/builtins/functions.html#float)*
 
@@ -940,7 +975,9 @@ year and sold next),
 delivery and preparation once per run, costs at what is paid out (no markup), and the
 hours of roles other than the owner’s are paid to others at their rate.
 
-What the channel pays defaults to the offering’s own price; give `revenue_per_run`
+What the channel pays defaults to the offering’s own price; give `seats` when a
+channel fills the room differently from the offering’s expected fill (the price per seat
+stays; per-participant costs and fees follow), and `revenue_per_run`
 when the channel sets it (the whole run’s revenue, not a seat’s). Social contributions
 are a seam: `contributions=` is a share of revenue, or a function of the year’s
 [`Takings`](_autosummary/pricewright.scenario.html.md#pricewright.scenario.Takings) (so a regime levied on profit can be written).
@@ -990,7 +1027,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A year: its streams, plus the costs and hours that belong to no single run (tools, audits, outreach).
 
-### *class* pricewright.scenario.Stream(name, offering, runs, revenue_per_run=None, fees_per_run=None, direct_cost_per_run=None, delivered_days_per_run=None, develop=True, channel='', material=None)
+### *class* pricewright.scenario.Stream(name, offering, runs, revenue_per_run=None, fees_per_run=None, direct_cost_per_run=None, delivered_days_per_run=None, develop=True, channel='', material=None, seats=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1002,8 +1039,16 @@ seat, the seats’ total), before contributions; `None` takes the offering’s o
 (give `0` for a partner who pays by invoice). `direct_cost_per_run`: paid out per
 run, in place of the offering’s per-run and per-participant costs (its development
 costs still count); `None` takes them, without markup. `delivered_days_per_run`:
-`None` takes the contact hours over the working day, and stays unknown for an
-offering with no contact hours (a film, a subscription). `develop`: whether the
+`None` takes the contact hours over `contact_day_hours`, and stays unknown for an
+offering with no contact hours (a film, a subscription). `seats`: how many attend a run sold
+through this channel (`None`: the offering’s `participants_expected`). Per-participant
+hours, costs and per-seat fees use it, and a per-person offering’s default revenue is its
+price per seat (quoted at the expected fill) times `seats`. `seats` may not exceed
+`participants_cap`; `seats=0` is a run held empty: its hours and per-run costs
+still count, and a per-person offering earns nothing.
+
+A stream with `runs=0` still counts its development: a sensitivity sweep over `runs` keeps the cost of a course made
+this year (give `develop=False` to drop it). `develop`: whether the
 offering’s development is done (and counted) this year; it is counted once per course,
 however many streams sell it, and the first stream that develops it carries it in its own
 figures (the year’s totals do not depend on the order). `material` names the course: give one `material` to an
@@ -1056,12 +1101,15 @@ Days delivered; `nan` when a stream that ran has no known delivered days.
 
 Left after contributions, fees, direct, others’ and fixed costs (before income tax).
 
-### pricewright.scenario.run_year(scenario, `*`, rates=None, contributions=0.0, own_roles=None)
+### pricewright.scenario.run_year(scenario, `*`, rates=None, contributions=0.0, own_roles=None, contact_day_hours=None)
 
 The year of `scenario`.
 
 `own_roles`: the roles whose hours are the owner’s (`None`: every role); the
 hours of the others are paid to them at their rate in `rates`.
+
+`contact_day_hours`: the contact hours that make one delivered day (`None`:
+`rates.hours_per_day`, so a 7-hour day of an 8-hour working day counts 0.875).
 
 * **Return type:**
   [`YearResult`](_autosummary/pricewright.scenario.html.md#pricewright.scenario.YearResult)
@@ -1132,7 +1180,9 @@ scenarios:
 ```
 
 A stream’s `offering` is an offering’s `id`, its `name` defaults to that id, and
-its other keys are the fields of [`Stream`](_autosummary/pricewright.scenario.html.md#pricewright.scenario.Stream).
+its other keys are the fields of [`Stream`](_autosummary/pricewright.scenario.html.md#pricewright.scenario.Stream) (`seats`, say).
+`rates.contact_day_hours` sets the contact hours in one delivered day (default:
+`rates.hours_per_day`). A spec built in Python may give `contributions` as a function.
 
 ### Functions
 
@@ -1305,16 +1355,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 06:01 UTC** from commit 6510920 on branch main, for **pricewright 0.0.3** (from pyproject.toml).
+This documentation was built on **2026-12-22 06:52 UTC** from commit 8567497 on branch main, for **pricewright 0.0.4** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.4) is behind the latest release on PyPI (0.0.5): `pip install pricewright` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                           |
 |---------------------|-------------------------------------------|
-| Commit              | 651092048d9919bd65e39a565755ea9f598e3194  |
+| Commit              | 8567497122913840da8e2ebd7e7a806459911f7e  |
 | Branch              | main                                      |
 | Tags at this commit | none                                      |
 | Working tree        | clean                                     |
@@ -1325,9 +1377,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/pricewright                                                        |
-| Run          | 50985952008                                                                   |
+| Run          | 50994256753                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 651092048d9919bd65e39a565755ea9f598e3194 (in the history of the built commit) |
+| Event commit | 8567497122913840da8e2ebd7e7a806459911f7e (in the history of the built commit) |
 
 ## Tools
 
@@ -1352,13 +1404,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.3, the same as the documented version.
+Latest release: 0.0.5, newer than the documented version (0.0.4).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/pricewright && cd pricewright
-git checkout 651092048d9919bd65e39a565755ea9f598e3194
+git checkout 8567497122913840da8e2ebd7e7a806459911f7e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

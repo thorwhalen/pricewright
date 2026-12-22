@@ -17,7 +17,7 @@
 - [pricewright.spec](_autosummary/pricewright.spec.html.md): A rate card as data: one YAML spec in, priced and checked card out.
 - [pricewright.travel](_autosummary/pricewright.travel.html.md): Travel as explicit variables: time away, nights, subsistence, transport.
 - [For AI agents](ai-agents.html.md): pricewright ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 06:01 UTC from commit 6510920 on branch main, for pricewr...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 06:52 UTC from commit 8567497 on branch main, for pricewr...
 
 ## Optional
 

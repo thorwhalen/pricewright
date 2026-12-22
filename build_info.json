@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T06:01:11Z",
+  "built_at": "2026-12-22T06:52:46Z",
   "package": {
     "name": "pricewright",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "display_name": "pricewright",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "651092048d9919bd65e39a565755ea9f598e3194",
-    "short_commit": "6510920",
+    "commit": "8567497122913840da8e2ebd7e7a806459911f7e",
+    "short_commit": "8567497",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/pricewright",
-    "commit_url": "https://github.com/thorwhalen/pricewright/commit/651092048d9919bd65e39a565755ea9f598e3194",
+    "commit_url": "https://github.com/thorwhalen/pricewright/commit/8567497122913840da8e2ebd7e7a806459911f7e",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/pricewright",
-    "sha": "651092048d9919bd65e39a565755ea9f598e3194",
+    "sha": "8567497122913840da8e2ebd7e7a806459911f7e",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50985952008",
-    "run_url": "https://github.com/thorwhalen/pricewright/actions/runs/50985952008",
+    "run_id": "50994256753",
+    "run_url": "https://github.com/thorwhalen/pricewright/actions/runs/50994256753",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,18 +56,20 @@
   },
   "site": {
     "modules_documented": 10,
-    "objects_documented": 98
+    "objects_documented": 100
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.3",
-    "relation": "same",
+    "latest": "0.0.5",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/pricewright && cd pricewright\ngit checkout 651092048d9919bd65e39a565755ea9f598e3194\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/pricewright && cd pricewright\ngit checkout 8567497122913840da8e2ebd7e7a806459911f7e\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.4) is behind the latest release on PyPI (0.0.5): `pip install pricewright` gives newer code than these docs describe."
+    ]
   }
 }

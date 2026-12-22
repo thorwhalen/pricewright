@@ -147,6 +147,13 @@ target rate with contingency and margin.
 * **Type:**
   Effective hourly over fully priced hourly
 
+#### revenue_for(seats=None)
+
+One run’s revenue when `seats` attend: per seat for a per-person price, else the run’s price.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 #### *property* target_hourly *: [float](https://docs.python.org/3/builtins/functions.html#float)*
 
 The hours-weighted target hourly rate of the roles involved.
@@ -173,7 +180,7 @@ A year: its streams, plus the costs and hours that belong to no single run (tool
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-### *class* pricewright.Stream(name, offering, runs, revenue_per_run=None, fees_per_run=None, direct_cost_per_run=None, delivered_days_per_run=None, develop=True, channel='', material=None)
+### *class* pricewright.Stream(name, offering, runs, revenue_per_run=None, fees_per_run=None, direct_cost_per_run=None, delivered_days_per_run=None, develop=True, channel='', material=None, seats=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -185,8 +192,16 @@ seat, the seats’ total), before contributions; `None` takes the offering’s o
 (give `0` for a partner who pays by invoice). `direct_cost_per_run`: paid out per
 run, in place of the offering’s per-run and per-participant costs (its development
 costs still count); `None` takes them, without markup. `delivered_days_per_run`:
-`None` takes the contact hours over the working day, and stays unknown for an
-offering with no contact hours (a film, a subscription). `develop`: whether the
+`None` takes the contact hours over `contact_day_hours`, and stays unknown for an
+offering with no contact hours (a film, a subscription). `seats`: how many attend a run sold
+through this channel (`None`: the offering’s `participants_expected`). Per-participant
+hours, costs and per-seat fees use it, and a per-person offering’s default revenue is its
+price per seat (quoted at the expected fill) times `seats`. `seats` may not exceed
+`participants_cap`; `seats=0` is a run held empty: its hours and per-run costs
+still count, and a per-person offering earns nothing.
+
+A stream with `runs=0` still counts its development: a sensitivity sweep over `runs` keeps the cost of a course made
+this year (give `develop=False` to drop it). `develop`: whether the
 offering’s development is done (and counted) this year; it is counted once per course,
 however many streams sell it, and the first stream that develops it carries it in its own
 figures (the year’s totals do not depend on the order). `material` names the course: give one `material` to an
@@ -318,12 +333,15 @@ Price one offering from its effort and costs.
 * **Return type:**
   [`Quote`](pricewright.model.html.md#pricewright.model.Quote)
 
-### pricewright.run_year(scenario, `*`, rates=None, contributions=0.0, own_roles=None)
+### pricewright.run_year(scenario, `*`, rates=None, contributions=0.0, own_roles=None, contact_day_hours=None)
 
 The year of `scenario`.
 
 `own_roles`: the roles whose hours are the owner’s (`None`: every role); the
 hours of the others are paid to them at their rate in `rates`.
+
+`contact_day_hours`: the contact hours that make one delivered day (`None`:
+`rates.hours_per_day`, so a 7-hour day of an 8-hour working day counts 0.875).
 
 * **Return type:**
   [`YearResult`](pricewright.scenario.html.md#pricewright.scenario.YearResult)

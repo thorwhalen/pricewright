@@ -1,15 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-22 06:01 UTC** from commit 6510920 on branch main, for **pricewright 0.0.3** (from pyproject.toml).
+This documentation was built on **2026-12-22 06:52 UTC** from commit 8567497 on branch main, for **pricewright 0.0.4** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.4) is behind the latest release on PyPI (0.0.5): `pip install pricewright` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                           |
 |---------------------|-------------------------------------------|
-| Commit              | 651092048d9919bd65e39a565755ea9f598e3194  |
+| Commit              | 8567497122913840da8e2ebd7e7a806459911f7e  |
 | Branch              | main                                      |
 | Tags at this commit | none                                      |
 | Working tree        | clean                                     |
@@ -20,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/pricewright                                                        |
-| Run          | 50985952008                                                                   |
+| Run          | 50994256753                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 651092048d9919bd65e39a565755ea9f598e3194 (in the history of the built commit) |
+| Event commit | 8567497122913840da8e2ebd7e7a806459911f7e (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.3, the same as the documented version.
+Latest release: 0.0.5, newer than the documented version (0.0.4).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/pricewright && cd pricewright
-git checkout 651092048d9919bd65e39a565755ea9f598e3194
+git checkout 8567497122913840da8e2ebd7e7a806459911f7e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
