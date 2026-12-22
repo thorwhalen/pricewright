@@ -26,6 +26,9 @@ A ``scenarios:`` list adds years of mixed work (see :mod:`pricewright.scenario`)
 
 A stream's ``offering`` is an offering's ``id``, its ``name`` defaults to that id, and
 its other keys are the fields of :class:`~pricewright.scenario.Stream` (``seats``, say).
+Development is counted once per course. Offerings built from one template without a
+``name`` and with identical development lines count as one course, whatever their ids:
+give different courses their own ``name`` (on the offering) or ``material`` (on the stream).
 ``rates.contact_day_hours`` sets the contact hours in one delivered day (default:
 ``rates.hours_per_day``). A spec built in Python may give ``contributions`` as a function.
 """
@@ -58,6 +61,7 @@ _OFFERING_FIELDS = {
     "includes",
     "notes",
 }
+_RATES_KEYS = {"day_rates", "hours_per_day", "contact_day_hours"}
 _SCENARIO_KEYS = {"name", "streams", "fixed_costs", "fixed_hours", "contributions", "own_roles"}
 _STREAM_KEYS = {f.name for f in fields(Stream)}
 _NUMBER_KEYS = {
@@ -117,6 +121,9 @@ def load_spec(path: str | Path) -> dict:
 
 def _rates(spec: Mapping) -> Rates:
     r = spec.get("rates", {})
+    unknown = sorted(str(k) for k in set(r) - _RATES_KEYS)
+    if unknown:
+        raise ValueError(f"rates: unknown keys {unknown}; allowed: {sorted(_RATES_KEYS)}")
     return Rates(
         day_rates=r.get("day_rates", {"founder": 900.0}),
         hours_per_day=r.get("hours_per_day", 7.0),
@@ -232,6 +239,11 @@ def _stream(item: Any, entries: Mapping[str, Entry], where: str) -> Stream:
     if key not in entries:
         raise KeyError(f"{where}: no offering {key!r}; offerings: {list(entries)}")
     quote = entries[key].quote
+    material = item.get("material")
+    if material is not None:
+        if not isinstance(material, (str, int, float)):
+            raise TypeError(f"{where}: material must be a name; got {material!r}")
+        item["material"] = str(material)  # 2026 and "2026" are one course
     kwargs = {**item, "offering": quote.offering, "name": str(item.get("name", key))}
     stream = Stream(**kwargs)  # validates seats before any revenue is derived from it
     if stream.revenue_per_run is None:  # the price the card prints, not run_year's own rounding

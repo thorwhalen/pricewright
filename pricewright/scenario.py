@@ -110,8 +110,11 @@ class Stream:
     def __post_init__(self):
         _check_amount("seats", self.seats, self.name)  # first: the default revenue derives from it
         cap = self.offering.participants_cap
-        if self.seats is not None and cap is not None and self.seats > cap:
-            raise ValueError(f"{self.name}: seats={self.seats} exceeds the offering's participants_cap={cap}")
+        given = self.seats is not None
+        filled = self.seats if given else self.offering.participants_expected  # what run_year books
+        if cap is not None and filled > cap:
+            what = "seats" if given else "no seats given and participants_expected"
+            raise ValueError(f"{self.name}: {what}={filled} exceeds the offering's participants_cap={cap}")
         for attr in (
             "runs",
             "revenue_per_run",
@@ -340,6 +343,13 @@ def run_year(
     contact_day_hours = rates.hours_per_day if contact_day_hours is None else contact_day_hours
     if not (isfinite(contact_day_hours) and contact_day_hours > 0):
         raise ValueError(f"contact_day_hours must be a finite number > 0; got {contact_day_hours}")
+    if own_roles is not None:
+        if isinstance(own_roles, str):  # "co-founder" would also match "founder"
+            raise TypeError(f"own_roles is a collection of roles, not a string: {own_roles!r}")
+        own_roles = tuple(own_roles)
+        unknown = [r for r in own_roles if r not in rates.day_rates]
+        if unknown:
+            raise ValueError(f"own_roles {unknown} are not roles of rates.day_rates {list(rates.day_rates)}")
     _refuse_split_course(scenario.streams)
     developed: set[tuple] = set()
 
