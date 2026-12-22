@@ -36,7 +36,7 @@
 <link href="../search.html" rel="search" title="Search"/>
 <link href="../genindex.html" rel="index" title="Index"/>
 <link href="pricewright.travel.html" rel="next" title="pricewright.travel"/>
-<link href="pricewright.rounding.html" rel="prev" title="pricewright.rounding"/>
+<link href="pricewright.scenario.html" rel="prev" title="pricewright.scenario"/>
 </head>
 <body :class="{ 'overflow-hidden': showSidebar }" class="min-h-screen font-sans antialiased bg-background text-foreground" x-data="{ showSidebar: false, showScrollTop: false }">
 <div @click.self="showSidebar = false" class="fixed inset-0 z-50 overflow-hidden bg-background/80 backdrop-blur-sm md:hidden" x-cloak="" x-show="showSidebar"></div><div class="relative flex flex-col min-h-screen" id="page"><a class="absolute top-0 left-0 z-[100] block bg-background p-4 text-xl transition -translate-x-full opacity-0 focus:translate-x-0 focus:opacity-100" href="#content">
@@ -90,6 +90,7 @@
 <li class="toctree-l3"><a class="reference internal" href="pricewright.report.html">pricewright.report</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pricewright.research.html">pricewright.research</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pricewright.rounding.html">pricewright.rounding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pricewright.scenario.html">pricewright.scenario</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">pricewright.spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pricewright.travel.html">pricewright.travel</a></li>
 </ul>
@@ -125,8 +126,8 @@
 <span id="pricewright-spec"></span><h1>pricewright.spec<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#module-pricewright.spec">¶</a></h1>
 <p>A rate card as data: one YAML spec in, priced and checked card out.</p>
 <p>The spec names the provider’s rates, the offerings (each a specialty template plus
-parameters), the research packets to compare against, travel scenarios, and the day
-rates to test for sensitivity. <a class="reference internal" href="#pricewright.spec.build_card" title="pricewright.spec.build_card"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_card()</span></code></a> does the rest. Everything a user
+parameters), the research packets to compare against, travel scenarios, the day
+rates to test for sensitivity, and yearly scenarios. <a class="reference internal" href="#pricewright.spec.build_card" title="pricewright.spec.build_card"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_card()</span></code></a> does the rest. Everything a user
 must decide sits in the spec, never in code.</p>
 <p>Minimal spec:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="n">title</span><span class="p">:</span> <span class="n">My</span> <span class="n">rate</span> <span class="n">card</span>
@@ -135,6 +136,20 @@ must decide sits in the spec, never in code.</p>
 </span><span id="line-4">  <span class="o">-</span> <span class="p">{</span><span class="nb">id</span><span class="p">:</span> <span class="n">talk</span><span class="p">,</span> <span class="n">specialty</span><span class="p">:</span> <span class="n">training</span><span class="p">,</span> <span class="n">template</span><span class="p">:</span> <span class="n">talk</span><span class="p">}</span>
 </span></code></pre></div>
 </div>
+<p>A <code class="docutils literal notranslate"><span class="pre">scenarios:</span></code> list adds years of mixed work (see <a class="reference internal" href="pricewright.scenario.html#module-pricewright.scenario" title="pricewright.scenario"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pricewright.scenario</span></code></a>):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="n">scenarios</span><span class="p">:</span>
+</span><span id="line-2">  <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="n">mixed</span>
+</span><span id="line-3">    <span class="n">contributions</span><span class="p">:</span> <span class="mf">0.25</span>          <span class="c1"># share of revenue (default 0)</span>
+</span><span id="line-4">    <span class="n">own_roles</span><span class="p">:</span> <span class="p">[</span><span class="n">founder</span><span class="p">]</span>         <span class="c1"># whose hours are yours (default: every role)</span>
+</span><span id="line-5">    <span class="n">fixed_costs</span><span class="p">:</span> <span class="mi">3000</span>
+</span><span id="line-6">    <span class="n">fixed_hours</span><span class="p">:</span> <span class="mi">100</span>
+</span><span id="line-7">    <span class="n">streams</span><span class="p">:</span>
+</span><span id="line-8">      <span class="o">-</span> <span class="p">{</span><span class="n">offering</span><span class="p">:</span> <span class="n">talk</span><span class="p">,</span> <span class="n">runs</span><span class="p">:</span> <span class="mi">10</span><span class="p">}</span>                  <span class="c1"># sold at the card's price</span>
+</span><span id="line-9">      <span class="o">-</span> <span class="p">{</span><span class="n">offering</span><span class="p">:</span> <span class="n">talk</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n">partner</span><span class="p">,</span> <span class="n">runs</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span> <span class="n">revenue_per_run</span><span class="p">:</span> <span class="mi">600</span><span class="p">}</span>
+</span></code></pre></div>
+</div>
+<p>A stream’s <code class="docutils literal notranslate"><span class="pre">offering</span></code> is an offering’s <code class="docutils literal notranslate"><span class="pre">id</span></code>, its <code class="docutils literal notranslate"><span class="pre">name</span></code> defaults to that id, and
+its other keys are the fields of <a class="reference internal" href="pricewright.scenario.html#pricewright.scenario.Stream" title="pricewright.scenario.Stream"><code class="xref py py-class docutils literal notranslate"><span class="pre">Stream</span></code></a>.</p>
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
@@ -162,7 +177,7 @@ must decide sits in the spec, never in code.</p>
 </table>
 <dl class="py class">
 <dt class="sig sig-object py" id="pricewright.spec.Card">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pricewright.spec.</span></span><span class="sig-name descname"><span class="pre">Card</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rates</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">findings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">travel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sensitivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pricewright/spec.html#Card"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#pricewright.spec.Card" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#pricewright.spec.Card'">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pricewright.spec.</span></span><span class="sig-name descname"><span class="pre">Card</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rates</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">findings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">travel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sensitivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">years</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pricewright/spec.html#Card"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#pricewright.spec.Card" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#pricewright.spec.Card'">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <dl class="field-list simple">
 </dl>
@@ -215,7 +230,7 @@ must decide sits in the spec, never in code.</p>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=e3a6060d"></script>
+<script src="../_static/documentation_options.js?v=47de8214"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

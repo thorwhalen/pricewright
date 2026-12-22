@@ -1,0 +1,31 @@
+pricewright.scenario
+====================
+
+.. automodule:: pricewright.scenario
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      Contributions
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      run_year
+      scenario_table
+      sensitivity
+      with_stream
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Scenario
+      Stream
+      StreamResult
+      Takings
+      YearResult
+   

@@ -37,7 +37,7 @@ Run every check over a card; errors first.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Finding`](#pricewright.ratecard.Finding)]
 
-### pricewright.ratecard.dominance(quotes, , slack=0.05, fewer=0.9)
+### pricewright.ratecard.dominance(quotes, `*`, slack=0.05, fewer=0.9)
 
 An offering that needs clearly fewer hours of work (at most `fewer` x) and no more
 contact hours than another must not cost more in total (group, event, project or session units).
@@ -45,7 +45,7 @@ contact hours than another must not cost more in total (group, event, project or
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Finding`](#pricewright.ratecard.Finding)]
 
-### pricewright.ratecard.effective_rate_spread(quotes, , tolerance=0.2)
+### pricewright.ratecard.effective_rate_spread(quotes, `*`, tolerance=0.2)
 
 Every offering should pay the people about the same per hour actually worked.
 
@@ -71,7 +71,7 @@ A private group should never cost more than buying every seat of the open versio
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Finding`](#pricewright.ratecard.Finding)]
 
-### pricewright.ratecard.volume_per_hour(quotes, , slack=0.1)
+### pricewright.ratecard.volume_per_hour(quotes, `*`, slack=0.1)
 
 Within a family and unit, more contact hours should not cost more per hour (packs, longer formats).
 

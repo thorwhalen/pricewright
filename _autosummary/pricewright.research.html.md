@@ -75,7 +75,7 @@ Price per participant per delivered hour (needs hours, and a group size for grou
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### pricewright.research.position(value, comparables, , metric='per_person_contact_hour', fx=None, currency='EUR')
+### pricewright.research.position(value, comparables, `*`, metric='per_person_contact_hour', fx=None, currency='EUR')
 
 Locate `value` (already in `metric` units and `currency`) among comparables.
 

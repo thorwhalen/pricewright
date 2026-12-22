@@ -23,7 +23,8 @@ Layers: [`base`](pricewright.base.html.md#module-pricewright.base) (data), [`mod
 [`travel`](pricewright.travel.html.md#module-pricewright.travel) (on-site add-on), [`ratecard`](pricewright.ratecard.html.md#module-pricewright.ratecard) (card-wide
 checks), [`research`](pricewright.research.html.md#module-pricewright.research) (market packets), [`specialties`](#pricewright.specialties)
 (templates per kind of offering, in a registry), [`spec`](pricewright.spec.html.md#module-pricewright.spec) and
-[`report`](pricewright.report.html.md#module-pricewright.report) (YAML in, Markdown out).
+[`report`](pricewright.report.html.md#module-pricewright.report) (YAML in, Markdown out), [`scenario`](pricewright.scenario.html.md#module-pricewright.scenario)
+(a year of mixed offerings and channels).
 
 ### Functions
 
@@ -39,26 +40,30 @@ checks), [`research`](pricewright.research.html.md#module-pricewright.research) 
 | [`price`](#pricewright.price)(offering[, rates, rounder])               | Price one offering from its effort and costs.                                           |
 | `register`(specialty)                                                                            |                                                                                         |
 | `render`(card, \*[, intro])                                                                      |                                                                                         |
+| [`run_year`](#pricewright.run_year)(scenario, \*[, rates, ...])            | The year of `scenario`.                                                                 |
 | [`specialties`](#pricewright.specialties)()                                   | All registered specialties, by name.                                                    |
 | `template`(specialty, name)                                                                      |                                                                                         |
 | [`travel_addon`](#pricewright.travel_addon)(trip, \*[, policy, rates])         | The travel line of a quote: time fee plus estimated expenses.                           |
 
 ### Classes
 
-| [`Card`](#pricewright.Card)(title, spec, rates, entries, findings)       |                                                                            |
-|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| [`Comparable`](#pricewright.Comparable)(id, specialty, offering[, price, ...]) |                                                                            |
-| [`Cost`](#pricewright.Cost)(label, amount[, per, kind, markup])          | Money paid out to a third party.                                           |
-| [`Effort`](#pricewright.Effort)(label, hours[, role, per, kind])           | Hours of one role.                                                         |
-| [`Finding`](#pricewright.Finding)(check, severity, message[, offerings])    |                                                                            |
-| [`Offering`](#pricewright.Offering)(name, specialty, unit[, delivery, ...])  | One thing on a rate card, described by its inputs, not by its price.       |
-| [`Quote`](#pricewright.Quote)(offering, rates, labour, direct, ...)       | A priced offering, with the full arithmetic kept for the rationale.        |
-| [`Rates`](#pricewright.Rates)([day_rates, hours_per_day, currency])       | The provider's target rates: what one day of each role must earn.          |
-| [`Specialty`](#pricewright.Specialty)(name, title, description, templates)    |                                                                            |
-| [`TravelPolicy`](#pricewright.TravelPolicy)([free_hours_each_way, ...])          | The provider's travel terms.                                               |
-| [`Trip`](#pricewright.Trip)(one_way_hours[, transport_round_trip, ...])  | One engagement's travel, as the provider would estimate it before quoting. |
+| [`Card`](#pricewright.Card)(title, spec, rates, entries, findings)       |                                                                                                       |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| [`Comparable`](#pricewright.Comparable)(id, specialty, offering[, price, ...]) |                                                                                                       |
+| [`Cost`](#pricewright.Cost)(label, amount[, per, kind, markup])          | Money paid out to a third party.                                                                      |
+| [`Effort`](#pricewright.Effort)(label, hours[, role, per, kind])           | Hours of one role.                                                                                    |
+| [`Finding`](#pricewright.Finding)(check, severity, message[, offerings])    |                                                                                                       |
+| [`Offering`](#pricewright.Offering)(name, specialty, unit[, delivery, ...])  | One thing on a rate card, described by its inputs, not by its price.                                  |
+| [`Quote`](#pricewright.Quote)(offering, rates, labour, direct, ...)       | A priced offering, with the full arithmetic kept for the rationale.                                   |
+| [`Rates`](#pricewright.Rates)([day_rates, hours_per_day, currency])       | The provider's target rates: what one day of each role must earn.                                     |
+| [`Scenario`](#pricewright.Scenario)(name, streams[, fixed_costs, ...])       | A year: its streams, plus the costs and hours that belong to no single run (tools, audits, outreach). |
+| [`Specialty`](#pricewright.Specialty)(name, title, description, templates)    |                                                                                                       |
+| [`Stream`](#pricewright.Stream)(name, offering, runs[, ...])               | One line of the year's mix: `runs` runs of `offering`, sold through `channel`.                        |
+| [`TravelPolicy`](#pricewright.TravelPolicy)([free_hours_each_way, ...])          | The provider's travel terms.                                                                          |
+| [`Trip`](#pricewright.Trip)(one_way_hours[, transport_round_trip, ...])  | One engagement's travel, as the provider would estimate it before quoting.                            |
+| [`YearResult`](#pricewright.YearResult)(scenario, streams, takings, ...)       | What a scenario leaves, in total and per day delivered, per day worked and per hour.                  |
 
-### *class* pricewright.Card(title, spec, rates, entries, findings, travel=(), sensitivity=dict())
+### *class* pricewright.Card(title, spec, rates, entries, findings, travel=(), sensitivity=dict(), years=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -158,9 +163,51 @@ The provider’s target rates: what one day of each role must earn.
 130.0
 ```
 
+### *class* pricewright.Scenario(name, streams, fixed_costs=0.0, fixed_hours=0.0, notes=())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A year: its streams, plus the costs and hours that belong to no single run (tools, audits, outreach).
+
 ### *class* pricewright.Specialty(name, title, description, templates, research_needs=(), market=dict(), checks=(), defaults=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+### *class* pricewright.Stream(name, offering, runs, revenue_per_run=None, fees_per_run=None, direct_cost_per_run=None, delivered_days_per_run=None, develop=True, channel='', material=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One line of the year’s mix: `runs` runs of `offering`, sold through `channel`.
+
+`revenue_per_run`: what the channel pays for one whole run (for an offering sold per
+seat, the seats’ total), before contributions; `None` takes the offering’s own price.
+`fees_per_run`: fees on one run; `None` applies the offering’s fees to the revenue
+(give `0` for a partner who pays by invoice). `direct_cost_per_run`: paid out per
+run, in place of the offering’s per-run and per-participant costs (its development
+costs still count); `None` takes them, without markup. `delivered_days_per_run`:
+`None` takes the contact hours over the working day, and stays unknown for an
+offering with no contact hours (a film, a subscription). `develop`: whether the
+offering’s development is done (and counted) this year; it is counted once per course,
+however many streams sell it, and the first stream that develops it carries it in its own
+figures (the year’s totals do not depend on the order). `material` names the course: give one `material` to an
+intra day and an open seat of one course so they share one development (without it,
+streams share development only when their offering’s name and development lines match).
+
+#### *property* course *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)*
+
+`material` when given, else the offering’s name and development lines.
+
+A template’s default name is shared by different courses, so the name alone never merges them.
+
+* **Type:**
+  What groups development
+
+#### *property* development *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)*
+
+what a course costs to make once.
+
+* **Type:**
+  The offering’s development lines
 
 ### *class* pricewright.TravelPolicy(free_hours_each_way=1.0, time_billing='hourly', time_rate_fraction=0.5, travel_day_min_hours=4.0, travel_day_cap_fraction=0.5, half_day_hours=3.5, overnight_threshold_hours=1.5, same_day_latest_start=11.0, max_travel_same_day_hours=4.0, no_work_flight_hours=8.0, hotel_per_night=140.0, per_diem=45.0, per_night_fee=0.0, expense_markup=0.0, role='founder')
 
@@ -174,6 +221,20 @@ The provider’s travel terms. Defaults follow the research packet
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One engagement’s travel, as the provider would estimate it before quoting.
+
+### *class* pricewright.YearResult(scenario, streams, takings, contributions, hours_worked, hours_per_day)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What a scenario leaves, in total and per day delivered, per day worked and per hour.
+
+#### *property* delivered_days *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Days delivered; `nan` when a stream that ran has no known delivered days.
+
+#### *property* net *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Left after contributions, fees, direct, others’ and fixed costs (before income tax).
 
 ### pricewright.build_card(spec, \*, rounder=<function nice_round>)
 
@@ -189,7 +250,7 @@ Run every check over a card; errors first.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Finding`](pricewright.ratecard.html.md#pricewright.ratecard.Finding)]
 
-### pricewright.day_rate_from_income(target_annual_income, , billable_days=110, annual_overhead=0.0, social_charges_rate=0.0)
+### pricewright.day_rate_from_income(target_annual_income, `*`, billable_days=110, annual_overhead=0.0, social_charges_rate=0.0)
 
 The day rate that pays a target income, given how many days are really billed.
 
@@ -215,14 +276,14 @@ specialty or offering, since such a record cannot be compared to anything.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Comparable`](pricewright.research.html.md#pricewright.research.Comparable)]
 
-### pricewright.make_offering(item, , defaults={})
+### pricewright.make_offering(item, `*`, defaults={})
 
 Build one offering from a spec item: `{specialty, template, params, positioning, ...}`.
 
 * **Return type:**
   [`Offering`](pricewright.base.html.md#pricewright.base.Offering)
 
-### pricewright.position(value, comparables, , metric='per_person_contact_hour', fx=None, currency='EUR')
+### pricewright.position(value, comparables, `*`, metric='per_person_contact_hour', fx=None, currency='EUR')
 
 Locate `value` (already in `metric` units and `currency`) among comparables.
 
@@ -257,6 +318,16 @@ Price one offering from its effort and costs.
 * **Return type:**
   [`Quote`](pricewright.model.html.md#pricewright.model.Quote)
 
+### pricewright.run_year(scenario, `*`, rates=None, contributions=0.0, own_roles=None)
+
+The year of `scenario`.
+
+`own_roles`: the roles whose hours are the owner’s (`None`: every role); the
+hours of the others are paid to them at their rate in `rates`.
+
+* **Return type:**
+  [`YearResult`](pricewright.scenario.html.md#pricewright.scenario.YearResult)
+
 ### pricewright.specialties()
 
 All registered specialties, by name.
@@ -264,7 +335,7 @@ All registered specialties, by name.
 * **Return type:**
   [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Specialty`](#pricewright.Specialty)]
 
-### pricewright.travel_addon(trip, , policy=None, rates=None)
+### pricewright.travel_addon(trip, `*`, policy=None, rates=None)
 
 The travel line of a quote: time fee plus estimated expenses.
 
@@ -287,5 +358,6 @@ The travel line of a quote: time fee plus estimated expenses.
 | [`report`](pricewright.report.html.md#module-pricewright.report)     | Render a [`Card`](pricewright.spec.html.md#pricewright.spec.Card) as a Markdown rate card with its rationale.   |
 | [`research`](pricewright.research.html.md#module-pricewright.research) | Market research as an input: comparables packets, normalised and compared.                                                         |
 | [`rounding`](pricewright.rounding.html.md#module-pricewright.rounding) | Rounding a computed price to a number a person would print on a rate card.                                                         |
+| [`scenario`](pricewright.scenario.html.md#module-pricewright.scenario) | Yearly scenarios: a year's mix of offerings and channels, and what is left per day delivered and per day worked.                   |
 | [`spec`](pricewright.spec.html.md#module-pricewright.spec)         | A rate card as data: one YAML spec in, priced and checked card out.                                                                |
 | [`travel`](pricewright.travel.html.md#module-pricewright.travel)     | Travel as explicit variables: time away, nights, subsistence, transport.                                                           |

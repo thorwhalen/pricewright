@@ -72,7 +72,7 @@ The provider’s target rates: what one day of each role must earn.
 130.0
 ```
 
-### pricewright.base.day_rate_from_income(target_annual_income, , billable_days=110, annual_overhead=0.0, social_charges_rate=0.0)
+### pricewright.base.day_rate_from_income(target_annual_income, `*`, billable_days=110, annual_overhead=0.0, social_charges_rate=0.0)
 
 The day rate that pays a target income, given how many days are really billed.
 

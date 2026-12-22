@@ -68,7 +68,7 @@ One engagement’s travel, as the provider would estimate it before quoting.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### pricewright.travel.travel_addon(trip, , policy=None, rates=None)
+### pricewright.travel.travel_addon(trip, `*`, policy=None, rates=None)
 
 The travel line of a quote: time fee plus estimated expenses.
 

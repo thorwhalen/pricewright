@@ -13,6 +13,7 @@ offering, where every euro comes from. Prose lines are never hard-wrapped.
 | `findings_block`(card)      |    |
 | `inputs_block`(card)        |    |
 | `render`(card, \*[, intro]) |    |
+| `scenarios_block`(card)     |    |
 | `sensitivity_block`(card)   |    |
 | `summary_table`(card)       |    |
 | `travel_block`(card)        |    |

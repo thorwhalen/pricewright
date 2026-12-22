@@ -12,6 +12,7 @@ pricewright.report
       findings_block
       inputs_block
       render
+      scenarios_block
       sensitivity_block
       summary_table
       travel_block

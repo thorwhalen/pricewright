@@ -12,7 +12,7 @@ Any `Callable[[float], float]` can replace it (the `rounder=` seam).
 |-----------------------------------------------------------------------------------|----------------------------------------------------------------|
 | [`no_round`](#pricewright.rounding.no_round)(x)                      | The identity rounder, for inspecting the raw cost-plus figure. |
 
-### pricewright.rounding.nice_round(x, , steps=((100, 5), (1000, 10), (5000, 50), (20000, 100), (100000, 500), (inf, 1000)), up=False)
+### pricewright.rounding.nice_round(x, `*`, steps=((100, 5), (1000, 10), (5000, 50), (20000, 100), (100000, 500), (inf, 1000)), up=False)
 
 Round `x` to a magnitude-dependent step.
 

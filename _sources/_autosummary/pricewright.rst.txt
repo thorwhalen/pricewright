@@ -19,6 +19,7 @@
       price
       register
       render
+      run_year
       specialties
       template
       travel_addon
@@ -35,9 +36,12 @@
       Offering
       Quote
       Rates
+      Scenario
       Specialty
+      Stream
       TravelPolicy
       Trip
+      YearResult
    
 .. rubric:: Modules
 
@@ -51,5 +55,6 @@
    report
    research
    rounding
+   scenario
    spec
    travel
