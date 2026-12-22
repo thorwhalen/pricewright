@@ -169,7 +169,27 @@ def test_own_roles_and_material_change_the_year():
 
 def test_seats_and_contact_day_and_callable_contributions():
     spec = _spec()
-    spec["scenarios"][0].update(contributions=lambda t: 5.0, contact_day_hours=1)
+    spec["scenarios"][0].update(contributions=lambda t: 5.0)
+    spec["rates"]["contact_day_hours"] = 1
     year = build_card(spec).years[0]
     assert year.contributions == 5.0
     assert year.delivered_days == 10 * build_card(spec)["talk"].quote.offering.contact_hours
+
+
+@pytest.mark.parametrize("template, per_seat", [("open_workshop", True), ("private_workshop", False)])
+def test_seats_in_a_spec_move_only_per_person_revenue(template, per_seat):
+    spec = {
+        "offerings": [{"id": "o", "specialty": "training", "template": template}],
+        "scenarios": [{"name": "y", "streams": [{"offering": "o", "runs": 2, "seats": 4}]}],
+    }
+    card = build_card(spec, rounder=lambda x: 1234)
+    assert card.years[0].revenue == 2 * 1234 * (4 if per_seat else 1)
+
+
+@pytest.mark.parametrize("seats", [-1, float("nan"), 10_000])
+def test_bad_seats_are_reported_as_seats(seats):
+    spec = _spec()
+    spec["offerings"] = [{"id": "talk", "specialty": "training", "template": "open_workshop"}]
+    _first_stream(spec)["seats"] = seats
+    with pytest.raises(ValueError, match="seats"):
+        build_card(spec)

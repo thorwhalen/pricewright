@@ -255,3 +255,17 @@ def test_development_lines_are_rounded_when_compared():
 def test_contact_day_hours_must_be_positive(bad):
     with pytest.raises(ValueError, match="contact_day_hours"):
         run_year(Scenario("y", ()), contact_day_hours=bad)
+
+
+def test_no_seats_and_per_group_seats():
+    empty = run_year(Scenario("y", (Stream("a", _course(), runs=1, seats=0),)))
+    assert (empty.revenue, empty.direct_costs, empty.fees) == (0, 0, 0)
+    group = _course().with_(unit="per_group")
+    full, small = (run_year(Scenario("y", (Stream("a", group, runs=1, seats=n),))) for n in (None, 2))
+    assert (small.revenue, small.fees) == (full.revenue, full.fees) and small.direct_costs == 2 * 5
+
+
+def test_development_costs_are_rounded_when_compared():
+    a, b = (_course().with_(costs=(Cost("venue", x, per="development"),)) for x in (0.1 + 0.2, 0.3))
+    year = run_year(Scenario("y", (Stream("a", a, runs=1), Stream("b", b, runs=1))))
+    assert year.direct_costs == pytest.approx(0.3)

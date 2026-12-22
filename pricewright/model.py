@@ -57,6 +57,12 @@ class Quote:
     hours_total: float
     hours_by_role: Mapping[str, float] = field(default_factory=dict)
 
+    def revenue_for(self, seats: float | None = None) -> float:
+        """One run's revenue when ``seats`` attend: per seat for a per-person price, else the run's price."""
+        if seats is None or self.offering.unit != "per_person":
+            return self.revenue
+        return self.unit_price * seats
+
     # --- metrics computed from the rounded price ---------------------------------
     @property
     def fees_at_price(self) -> float:
