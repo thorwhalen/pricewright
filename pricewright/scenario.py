@@ -67,7 +67,8 @@ class Stream:
     through this channel (``None``: the offering's ``participants_expected``). Per-participant
     hours, costs and per-seat fees use it, and a per-person offering's default revenue is its
     price per seat (quoted at the expected fill) times ``seats``. ``seats`` may not exceed
-    ``participants_cap``; ``seats=0`` is a run held empty, still delivered and paid for.
+    ``participants_cap``; ``seats=0`` is a run held empty: its hours and per-run costs
+    still count, and a per-person offering earns nothing.
 
     A stream with ``runs=0`` still counts its development: a sensitivity sweep over ``runs`` keeps the cost of a course made
     this year (give ``develop=False`` to drop it). ``develop``: whether the

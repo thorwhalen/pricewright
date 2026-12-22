@@ -193,3 +193,11 @@ def test_bad_seats_are_reported_as_seats(seats):
     _first_stream(spec)["seats"] = seats
     with pytest.raises(ValueError, match="seats"):
         build_card(spec)
+
+
+@pytest.mark.parametrize("bad", ["7", True])
+def test_contact_day_hours_of_a_spec_must_be_a_number(bad):
+    spec = _spec()
+    spec["rates"]["contact_day_hours"] = bad
+    with pytest.raises(TypeError, match="contact_day_hours"):
+        build_card(spec)

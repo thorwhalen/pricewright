@@ -241,6 +241,10 @@ def _stream(item: Any, entries: Mapping[str, Entry], where: str) -> Stream:
 
 def _years(spec: Mapping, rates: Rates, entries: Sequence[Entry]):
     contact_day_hours = spec.get("rates", {}).get("contact_day_hours")  # one per card: the years share a table
+    if contact_day_hours is not None and (
+        isinstance(contact_day_hours, bool) or not isinstance(contact_day_hours, (int, float))
+    ):
+        raise TypeError(f"rates: contact_day_hours must be a number; got {contact_day_hours!r}")
     scenarios = _list(spec.get("scenarios") or [], "scenarios")
     by_id = {e.id: e for e in entries}
     if scenarios and len(by_id) != len(entries):
