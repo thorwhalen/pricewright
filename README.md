@@ -69,6 +69,14 @@ travel:
   scenarios:
     - {name: "2 h by train, 2 people", trip: {one_way_hours: 2, transport_round_trip: 150, travellers: 2}}
 sensitivity: {day_rates: [700, 900, 1100]}
+scenarios:                      # optional: a yearly table beside the rate card
+  - name: mostly talks
+    contributions: 0.25
+    fixed_costs: 3000
+    fixed_hours: 100
+    streams:
+      - {offering: talk, runs: 20}                  # sold at the card's price
+      - {offering: day, name: partner, runs: 10, revenue_per_run: 1200}
 offerings:
   - {id: talk, specialty: training, template: talk, params: {delivery: online}}
   - {id: day, specialty: training, template: private_workshop, params: {group: 12}}

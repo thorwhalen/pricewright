@@ -32,7 +32,7 @@ Always read `references/method.md` first: it is the procedure every specialty fo
 1. **Name the offering's unit and frame**: per person, per group, per event, per project, per month; online or on site; contact hours; seats (cap *and* expected paid fill).
 2. **Collect the inputs** (method.md lists them). The ones only the provider can set: day rate per role, expected runs to amortise development over, expected fill, positioning. If missing, use the defaults and **say which were defaulted**.
 3. **Ask for research, or run it.** Each specialty states its research needs (`pricewright specialties`). Take a packet the user supplies (YAML, schema in `references/research-packets.md`), or use the dated baseline packets shipped in `pricewright/data/packets/`, or gather fresh evidence with web research (a subagent, not your main context), marking each record fetched / secondary / snippet.
-4. **Write the spec** (one YAML: rates, offerings, packets, travel scenarios, sensitivity), run `pricewright card spec.yaml -o card.md`, read the findings.
+4. **Write the spec** (one YAML: rates, offerings, packets, travel scenarios, sensitivity, and `scenarios:` for a yearly table), run `pricewright card spec.yaml -o card.md`, read the findings.
 5. **Resolve every contradiction** the checks report. Change inputs, not outputs: a price that "feels wrong" is a wrong hour count, rate, fill or amortisation; find which.
 6. **Report** the card with its rationale: the summary table, the inputs the user must confirm (with defaults), the travel formula and worked examples, the day-rate sensitivity, and per offering its hours and the arithmetic.
 

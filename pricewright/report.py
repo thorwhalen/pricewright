@@ -11,6 +11,7 @@ import math
 from collections.abc import Iterable
 
 from pricewright.model import Quote
+from pricewright.scenario import scenario_table
 from pricewright.spec import Card, Entry
 from pricewright.travel import TravelPolicy
 
@@ -180,6 +181,20 @@ def sensitivity_block(card: Card) -> str:
     )
 
 
+def scenarios_block(card: Card) -> str:
+    if not card.years:
+        return ""
+    return "\n".join(
+        [
+            "## The year, by scenario",
+            "",
+            "Each column is one year of mixed work, sold at the card's prices unless a stream sets its own. Development is counted once per course (not amortised), costs as paid out, and net is before income tax.",
+            "",
+            scenario_table(card.years, currency=card.rates.currency),
+        ]
+    )
+
+
 def _waterfall(q: Quote) -> str:
     o, cur = q.offering, q.rates.currency
     rows = [
@@ -261,7 +276,7 @@ def render(card: Card, *, intro: str = "") -> str:
         findings_block(card),
         "",
     ]
-    for block in (travel_block(card), sensitivity_block(card)):
+    for block in (travel_block(card), sensitivity_block(card), scenarios_block(card)):
         if block:
             parts += [block, ""]
     parts += ["## Offering by offering", ""]
