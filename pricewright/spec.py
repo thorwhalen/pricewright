@@ -56,8 +56,18 @@ _OFFERING_FIELDS = {
     "includes",
     "notes",
 }
-_SCENARIO_KEYS = {"name", "streams", "fixed_costs", "fixed_hours", "notes", "contributions", "own_roles"}
+_SCENARIO_KEYS = {"name", "streams", "fixed_costs", "fixed_hours", "contributions", "own_roles"}
 _STREAM_KEYS = {f.name for f in fields(Stream)}
+_NUMBER_KEYS = {
+    "runs",
+    "revenue_per_run",
+    "fees_per_run",
+    "direct_cost_per_run",
+    "delivered_days_per_run",
+    "fixed_costs",
+    "fixed_hours",
+    "contributions",
+}
 
 
 @dataclass(frozen=True)
@@ -186,48 +196,68 @@ def _quote_value(quote: Quote, attr: str) -> float:
     return getattr(quote, attr)
 
 
-def _check_keys(item: Mapping, allowed: set[str], where: str) -> None:
-    """A misspelled key would silently change the year's figures, so it is refused."""
-    unknown = sorted(set(item) - allowed)
+def _check_keys(item: Any, allowed: set[str], where: str) -> dict:
+    """``item`` without its empty (``None``) values; a shape or key that would change the figures silently is refused."""
+    if not isinstance(item, Mapping):
+        raise TypeError(f"{where}: expected a mapping; got {item!r}")
+    unknown = sorted(str(k) for k in set(item) - allowed)
     if unknown:
         raise ValueError(f"{where}: unknown keys {unknown}; allowed: {sorted(allowed)}")
+    out = {k: v for k, v in item.items() if v is not None}
+    for k in sorted(_NUMBER_KEYS & set(out)):
+        if isinstance(out[k], bool) or not isinstance(out[k], (int, float)):
+            raise TypeError(f"{where}: {k} must be a number; got {out[k]!r}")
+    return out
 
 
-def _stream(item: Mapping, entries: Mapping[str, Entry], where: str) -> Stream:
-    _check_keys(item, _STREAM_KEYS, where)
+def _list(value: Any, where: str) -> list:
+    if not isinstance(value, list):
+        raise TypeError(f"{where}: expected a list; got {value!r}")
+    return value
+
+
+def _stream(item: Any, entries: Mapping[str, Entry], where: str) -> Stream:
+    item = _check_keys(item, _STREAM_KEYS, where)
     missing = sorted({"offering", "runs"} - set(item))
     if missing:
         raise ValueError(f"{where}: a stream needs {missing}")
+    if not isinstance(item.get("develop", True), bool):
+        raise TypeError(f"{where}: develop must be true or false; got {item['develop']!r}")
     key = item["offering"]
     if key not in entries:
         raise KeyError(f"{where}: no offering {key!r}; offerings: {list(entries)}")
     quote = entries[key].quote
-    kwargs = {**item, "offering": quote.offering, "name": item.get("name", key)}
-    if kwargs.get("revenue_per_run") is None:
-        kwargs["revenue_per_run"] = quote.revenue  # the price the card prints
+    kwargs = {**item, "offering": quote.offering, "name": str(item.get("name", key))}
+    kwargs.setdefault("revenue_per_run", quote.revenue)  # the price the card prints
     return Stream(**kwargs)
 
 
 def _years(spec: Mapping, rates: Rates, entries: Sequence[Entry]):
+    scenarios = _list(spec.get("scenarios") or [], "scenarios")
     by_id = {e.id: e for e in entries}
+    if scenarios and len(by_id) != len(entries):
+        raise ValueError(f"two offerings share an id: {[e.id for e in entries]}")
     seen: set[str] = set()
-    for i, sc in enumerate(spec.get("scenarios") or [], 1):
-        where = f"scenario {sc.get('name', i)!r}"
-        _check_keys(sc, _SCENARIO_KEYS, where)
-        if "name" not in sc or not sc.get("streams"):
-            raise ValueError(f"{where}: a scenario needs a name and streams")
-        if sc["name"] in seen:
-            raise ValueError(f"two scenarios are named {sc['name']!r}")
-        seen.add(sc["name"])
+    for i, item in enumerate(scenarios, 1):
+        sc = _check_keys(item, _SCENARIO_KEYS, f"scenario {i}")
+        name = str(sc.get("name", "")).strip()
+        if not name or not sc.get("streams"):
+            raise ValueError(f"scenario {i}: a scenario needs a name and streams")
+        where = f"scenario {name!r}"
+        if name in seen:
+            raise ValueError(f"two scenarios are named {name!r}")
+        seen.add(name)
         own_roles = sc.get("own_roles")
-        if isinstance(own_roles, str):
-            raise TypeError(f"{where}: own_roles is a list of roles; got {own_roles!r}")
+        if own_roles is not None:
+            unknown = [r for r in _list(own_roles, f"{where}: own_roles") if r not in rates.day_rates]
+            if unknown or not own_roles:
+                raise ValueError(f"{where}: own_roles must name roles of rates.day_rates {list(rates.day_rates)}")
+        streams = _list(sc["streams"], f"{where}: streams")
         scenario = Scenario(
-            sc["name"],
-            tuple(_stream(s, by_id, f"{where}, stream {j}") for j, s in enumerate(sc["streams"], 1)),
+            name,
+            tuple(_stream(s, by_id, f"{where}, stream {j}") for j, s in enumerate(streams, 1)),
             fixed_costs=sc.get("fixed_costs", 0.0),
             fixed_hours=sc.get("fixed_hours", 0.0),
-            notes=tuple(sc.get("notes", ())),
         )
         yield run_year(scenario, rates=rates, contributions=sc.get("contributions", 0.0), own_roles=own_roles)
 

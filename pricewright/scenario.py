@@ -369,7 +369,8 @@ def scenario_table(results: Sequence[YearResult], *, currency: str = "") -> str:
         ("net per day worked", lambda r: m(r.net_per_day_worked)),
         ("net per hour", lambda r: m(r.net_per_hour)),
     ]
-    head = "| | " + " | ".join(r.scenario for r in results) + " |"
+    names = (" ".join(r.scenario.split()).replace("|", "\\|") for r in results)  # one cell each
+    head = "| | " + " | ".join(names) + " |"
     sep = "|---|" + "---:|" * len(results)
     body = [f"| {label} | " + " | ".join(f(r) for r in results) + " |" for label, f in rows]
     return "\n".join([head, sep, *body])

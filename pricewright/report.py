@@ -188,7 +188,7 @@ def scenarios_block(card: Card) -> str:
         [
             "## The year, by scenario",
             "",
-            "Each column is one year of mixed work, at the target rates above. Development is counted once per course (not amortised), costs as paid out, and net is before income tax.",
+            "Each column is one year of mixed work, sold at the card's prices unless a stream sets its own. Development is counted once per course (not amortised), costs as paid out, and net is before income tax.",
             "",
             scenario_table(card.years, currency=card.rates.currency),
         ]
