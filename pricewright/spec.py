@@ -1,8 +1,8 @@
 """A rate card as data: one YAML spec in, priced and checked card out.
 
 The spec names the provider's rates, the offerings (each a specialty template plus
-parameters), the research packets to compare against, travel scenarios, and the day
-rates to test for sensitivity. :func:`build_card` does the rest. Everything a user
+parameters), the research packets to compare against, travel scenarios, the day
+rates to test for sensitivity, and yearly scenarios. :func:`build_card` does the rest. Everything a user
 must decide sits in the spec, never in code.
 
 Minimal spec::
@@ -11,12 +11,27 @@ Minimal spec::
     rates: {day_rates: {founder: 900}}
     offerings:
       - {id: talk, specialty: training, template: talk}
+
+A ``scenarios:`` list adds years of mixed work (see :mod:`pricewright.scenario`)::
+
+    scenarios:
+      - name: mixed
+        contributions: 0.25          # share of revenue (default 0)
+        own_roles: [founder]         # whose hours are yours (default: every role)
+        fixed_costs: 3000
+        fixed_hours: 100
+        streams:
+          - {offering: talk, runs: 10}                  # sold at the card's price
+          - {offering: talk, name: partner, runs: 5, revenue_per_run: 600}
+
+A stream's ``offering`` is an offering's ``id``, its ``name`` defaults to that id, and
+its other keys are the fields of :class:`~pricewright.scenario.Stream`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +40,7 @@ from pricewright.model import Quote, price
 from pricewright.ratecard import DFLT_CHECKS, Finding, check_card
 from pricewright.research import Comparable, Position, load_packet, position, select
 from pricewright.rounding import nice_round
+from pricewright.scenario import Scenario, Stream, YearResult, run_year
 from pricewright.specialties import get_specialty, template
 from pricewright.travel import TravelPolicy, TravelQuote, Trip, travel_addon
 
@@ -40,6 +56,8 @@ _OFFERING_FIELDS = {
     "includes",
     "notes",
 }
+_SCENARIO_KEYS = {"name", "streams", "fixed_costs", "fixed_hours", "notes", "contributions", "own_roles"}
+_STREAM_KEYS = {f.name for f in fields(Stream)}
 
 
 @dataclass(frozen=True)
@@ -62,6 +80,7 @@ class Card:
     findings: tuple[Finding, ...]
     travel: tuple[tuple[str, TravelQuote], ...] = ()
     sensitivity: Mapping[float, Mapping[str, float]] = field(default_factory=dict)
+    years: tuple[YearResult, ...] = ()
 
     @property
     def quotes(self) -> list[Quote]:
@@ -167,6 +186,52 @@ def _quote_value(quote: Quote, attr: str) -> float:
     return getattr(quote, attr)
 
 
+def _check_keys(item: Mapping, allowed: set[str], where: str) -> None:
+    """A misspelled key would silently change the year's figures, so it is refused."""
+    unknown = sorted(set(item) - allowed)
+    if unknown:
+        raise ValueError(f"{where}: unknown keys {unknown}; allowed: {sorted(allowed)}")
+
+
+def _stream(item: Mapping, entries: Mapping[str, Entry], where: str) -> Stream:
+    _check_keys(item, _STREAM_KEYS, where)
+    missing = sorted({"offering", "runs"} - set(item))
+    if missing:
+        raise ValueError(f"{where}: a stream needs {missing}")
+    key = item["offering"]
+    if key not in entries:
+        raise KeyError(f"{where}: no offering {key!r}; offerings: {list(entries)}")
+    quote = entries[key].quote
+    kwargs = {**item, "offering": quote.offering, "name": item.get("name", key)}
+    if kwargs.get("revenue_per_run") is None:
+        kwargs["revenue_per_run"] = quote.revenue  # the price the card prints
+    return Stream(**kwargs)
+
+
+def _years(spec: Mapping, rates: Rates, entries: Sequence[Entry]):
+    by_id = {e.id: e for e in entries}
+    seen: set[str] = set()
+    for i, sc in enumerate(spec.get("scenarios") or [], 1):
+        where = f"scenario {sc.get('name', i)!r}"
+        _check_keys(sc, _SCENARIO_KEYS, where)
+        if "name" not in sc or not sc.get("streams"):
+            raise ValueError(f"{where}: a scenario needs a name and streams")
+        if sc["name"] in seen:
+            raise ValueError(f"two scenarios are named {sc['name']!r}")
+        seen.add(sc["name"])
+        own_roles = sc.get("own_roles")
+        if isinstance(own_roles, str):
+            raise TypeError(f"{where}: own_roles is a list of roles; got {own_roles!r}")
+        scenario = Scenario(
+            sc["name"],
+            tuple(_stream(s, by_id, f"{where}, stream {j}") for j, s in enumerate(sc["streams"], 1)),
+            fixed_costs=sc.get("fixed_costs", 0.0),
+            fixed_hours=sc.get("fixed_hours", 0.0),
+            notes=tuple(sc.get("notes", ())),
+        )
+        yield run_year(scenario, rates=rates, contributions=sc.get("contributions", 0.0), own_roles=own_roles)
+
+
 def build_card(spec: Mapping, *, rounder=nice_round) -> Card:
     """Price, check, position and stress-test every offering of a spec."""
     rates = _rates(spec)
@@ -200,7 +265,8 @@ def build_card(spec: Mapping, *, rounder=nice_round) -> Card:
         sens[dr] = {
             item["id"]: price(make_offering(item, defaults=defaults), r, rounder=rounder).unit_price for item in items
         }
-    return Card(spec.get("title", "Rate card"), spec, rates, tuple(entries), tuple(findings), travel, sens)
+    years = tuple(_years(spec, rates, entries))
+    return Card(spec.get("title", "Rate card"), spec, rates, tuple(entries), tuple(findings), travel, sens, years)
 
 
 def _travel(spec: Mapping, rates: Rates):
