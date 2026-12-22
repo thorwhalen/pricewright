@@ -1,4 +1,4 @@
-> built 2026-12-22 06:52 UTC from 8567497 (main) · pricewright 0.0.4. Details: build_info.json
+> built 2026-12-22 21:36 UTC from c841649 (main) · pricewright 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -43,7 +43,7 @@ Baseline research packets (dated 2026-10) ship in `pricewright/data/packets/`. R
 
 ## A year of mixed work
 
-A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering’s own efforts and costs (development once a year per course, which a stream’s `material` names, not amortised; costs as paid out, without markup). A stream’s `seats` sets how full a channel’s room is, and `run_year(..., contact_day_hours=7)` what counts as one delivered day:
+A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering’s own efforts and costs (development once a year per course, which a stream’s `material` names, not amortised; offerings with the same name and development lines count as one course, so give different courses their own `name` or `material`, and formats of one course the same `material`; costs as paid out, without markup). A stream’s `seats` sets how full a channel’s room is, and `run_year(..., contact_day_hours=7)` what counts as one delivered day:
 
 ```python
 from pricewright import Effort, Offering, Rates
@@ -449,7 +449,7 @@ Price one offering from its effort and costs.
 
 The year of `scenario`.
 
-`own_roles`: the roles whose hours are the owner’s (`None`: every role); the
+`own_roles`: the roles (of `rates.day_rates`) whose hours are the owner’s (`None`: every role); the
 hours of the others are paid to them at their rate in `rates`.
 
 `contact_day_hours`: the contact hours that make one delivered day (`None`:
@@ -1105,7 +1105,7 @@ Left after contributions, fees, direct, others’ and fixed costs (before income
 
 The year of `scenario`.
 
-`own_roles`: the roles whose hours are the owner’s (`None`: every role); the
+`own_roles`: the roles (of `rates.day_rates`) whose hours are the owner’s (`None`: every role); the
 hours of the others are paid to them at their rate in `rates`.
 
 `contact_day_hours`: the contact hours that make one delivered day (`None`:
@@ -1181,6 +1181,10 @@ scenarios:
 
 A stream’s `offering` is an offering’s `id`, its `name` defaults to that id, and
 its other keys are the fields of [`Stream`](_autosummary/pricewright.scenario.html.md#pricewright.scenario.Stream) (`seats`, say).
+Development is counted once per course. Offerings with the same name (a template’s default
+name counts) and identical development lines are one course, whatever their ids: give
+different courses their own `name` (on the offering) or `material` (on the stream), and
+give formats of one course (online and on site) the same `material`.
 `rates.contact_day_hours` sets the contact hours in one delivered day (default:
 `rates.hours_per_day`). A spec built in Python may give `contributions` as a function.
 
@@ -1355,18 +1359,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 06:52 UTC** from commit 8567497 on branch main, for **pricewright 0.0.4** (from pyproject.toml).
+This documentation was built on **2026-12-22 21:36 UTC** from commit c841649 on branch main, for **pricewright 0.0.5** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.4) is behind the latest release on PyPI (0.0.5): `pip install pricewright` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                           |
 |---------------------|-------------------------------------------|
-| Commit              | 8567497122913840da8e2ebd7e7a806459911f7e  |
+| Commit              | c84164931332b12ed0ccb6dc476a851a1aa22fcd  |
 | Branch              | main                                      |
 | Tags at this commit | none                                      |
 | Working tree        | clean                                     |
@@ -1377,9 +1379,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/pricewright                                                        |
-| Run          | 50994256753                                                                   |
+| Run          | 51175778834                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8567497122913840da8e2ebd7e7a806459911f7e (in the history of the built commit) |
+| Event commit | c84164931332b12ed0ccb6dc476a851a1aa22fcd (in the history of the built commit) |
 
 ## Tools
 
@@ -1404,13 +1406,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.5, newer than the documented version (0.0.4).
+Latest release: 0.0.5, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/pricewright && cd pricewright
-git checkout 8567497122913840da8e2ebd7e7a806459911f7e
+git checkout c84164931332b12ed0ccb6dc476a851a1aa22fcd
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

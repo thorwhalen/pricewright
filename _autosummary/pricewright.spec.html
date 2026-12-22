@@ -150,6 +150,10 @@ must decide sits in the spec, never in code.</p>
 </div>
 <p>A stream’s <code class="docutils literal notranslate"><span class="pre">offering</span></code> is an offering’s <code class="docutils literal notranslate"><span class="pre">id</span></code>, its <code class="docutils literal notranslate"><span class="pre">name</span></code> defaults to that id, and
 its other keys are the fields of <a class="reference internal" href="pricewright.scenario.html#pricewright.scenario.Stream" title="pricewright.scenario.Stream"><code class="xref py py-class docutils literal notranslate"><span class="pre">Stream</span></code></a> (<code class="docutils literal notranslate"><span class="pre">seats</span></code>, say).
+Development is counted once per course. Offerings with the same name (a template’s default
+name counts) and identical development lines are one course, whatever their ids: give
+different courses their own <code class="docutils literal notranslate"><span class="pre">name</span></code> (on the offering) or <code class="docutils literal notranslate"><span class="pre">material</span></code> (on the stream), and
+give formats of one course (online and on site) the same <code class="docutils literal notranslate"><span class="pre">material</span></code>.
 <code class="docutils literal notranslate"><span class="pre">rates.contact_day_hours</span></code> sets the contact hours in one delivered day (default:
 <code class="docutils literal notranslate"><span class="pre">rates.hours_per_day</span></code>). A spec built in Python may give <code class="docutils literal notranslate"><span class="pre">contributions</span></code> as a function.</p>
 <p class="rubric">Functions</p>
@@ -232,7 +236,7 @@ its other keys are the fields of <a class="reference internal" href="pricewright
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=8c5712d9"></script>
+<script src="../_static/documentation_options.js?v=282f96c0"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -171,7 +171,7 @@
 </section>
 <section id="a-year-of-mixed-work">
 <h2>A year of mixed work<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#a-year-of-mixed-work" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#a-year-of-mixed-work'">¶</a></h2>
-<p>A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering’s own efforts and costs (development once a year per course, which a stream’s <code class="docutils literal notranslate"><span class="pre">material</span></code> names, not amortised; costs as paid out, without markup). A stream’s <code class="docutils literal notranslate"><span class="pre">seats</span></code> sets how full a channel’s room is, and <code class="docutils literal notranslate"><span class="pre">run_year(...,</span> <span class="pre">contact_day_hours=7)</span></code> what counts as one delivered day:</p>
+<p>A rate card says what a day costs; a plan also needs what a year of a given mix earns per hour actually worked, since channels pay very different amounts for the same delivered day. Hours and costs come from the offering’s own efforts and costs (development once a year per course, which a stream’s <code class="docutils literal notranslate"><span class="pre">material</span></code> names, not amortised; offerings with the same name and development lines count as one course, so give different courses their own <code class="docutils literal notranslate"><span class="pre">name</span></code> or <code class="docutils literal notranslate"><span class="pre">material</span></code>, and formats of one course the same <code class="docutils literal notranslate"><span class="pre">material</span></code>; costs as paid out, without markup). A stream’s <code class="docutils literal notranslate"><span class="pre">seats</span></code> sets how full a channel’s room is, and <code class="docutils literal notranslate"><span class="pre">run_year(...,</span> <span class="pre">contact_day_hours=7)</span></code> what counts as one delivered day:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">pricewright</span><span class="w"> </span><span class="kn">import</span> <span class="n">Effort</span><span class="p">,</span> <span class="n">Offering</span><span class="p">,</span> <span class="n">Rates</span>
 </span><span id="line-2"><span class="kn">from</span><span class="w"> </span><span class="nn">pricewright.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="n">Scenario</span><span class="p">,</span> <span class="n">Stream</span><span class="p">,</span> <span class="n">run_year</span><span class="p">,</span> <span class="n">scenario_table</span>
 </span><span id="line-3">
@@ -228,7 +228,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 06:52 UTC from <a href="https://github.com/thorwhalen/pricewright/commit/8567497122913840da8e2ebd7e7a806459911f7e">8567497</a> (main) · pricewright 0.0.4 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 21:36 UTC from <a href="https://github.com/thorwhalen/pricewright/commit/c84164931332b12ed0ccb6dc476a851a1aa22fcd">c841649</a> (main) · pricewright 0.0.5 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -250,7 +250,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=8c5712d9"></script>
+<script src="_static/documentation_options.js?v=282f96c0"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

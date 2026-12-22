@@ -32,6 +32,10 @@ scenarios:
 
 A stream’s `offering` is an offering’s `id`, its `name` defaults to that id, and
 its other keys are the fields of [`Stream`](pricewright.scenario.html.md#pricewright.scenario.Stream) (`seats`, say).
+Development is counted once per course. Offerings with the same name (a template’s default
+name counts) and identical development lines are one course, whatever their ids: give
+different courses their own `name` (on the offering) or `material` (on the stream), and
+give formats of one course (online and on site) the same `material`.
 `rates.contact_day_hours` sets the contact hours in one delivered day (default:
 `rates.hours_per_day`). A spec built in Python may give `contributions` as a function.
 

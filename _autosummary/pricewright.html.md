@@ -337,7 +337,7 @@ Price one offering from its effort and costs.
 
 The year of `scenario`.
 
-`own_roles`: the roles whose hours are the owner’s (`None`: every role); the
+`own_roles`: the roles (of `rates.day_rates`) whose hours are the owner’s (`None`: every role); the
 hours of the others are paid to them at their rate in `rates`.
 
 `contact_day_hours`: the contact hours that make one delivered day (`None`:
