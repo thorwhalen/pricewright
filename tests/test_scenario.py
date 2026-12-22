@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from pricewright import Cost, Effort, Offering, Rates
+from pricewright import Cost, Effort, Offering, Rates, price
 from pricewright.scenario import Scenario, Stream, Takings, run_year, scenario_table, sensitivity, with_stream
 from pricewright.specialties.training import open_workshop, private_workshop
 
@@ -207,3 +207,65 @@ def test_a_templates_default_name_never_merges_two_courses():
     assert both.hours_worked == each
     flipped = run_year(Scenario("y", (Stream("b", long, runs=2), Stream("a", short, runs=2))), rates=RATES)
     assert flipped.hours_worked == both.hours_worked  # stream order does not decide
+
+
+def _course(**kw):
+    return Offering(
+        "course",
+        "training",
+        "per_person",
+        contact_hours=7,
+        participants_expected=10,
+        efforts=(Effort("make", 10, per="development"), Effort("teach", 7)),
+        costs=(Cost("handout", 5, per="participant"),),
+        fees_fixed_per_txn=1,
+        **kw,
+    )
+
+
+def test_seats_move_revenue_costs_and_fees():
+    unit = price(_course(), Rates()).unit_price
+    year = run_year(Scenario("y", (Stream("a", _course(), runs=2, seats=4),)))
+    assert (year.revenue, year.direct_costs, year.fees) == (2 * 4 * unit, 2 * 4 * 5, 2 * 4 * 1)
+
+
+def test_one_course_with_and_without_a_material_is_refused():
+    streams = (Stream("a", _course(), runs=1, material="m"), Stream("b", _course(), runs=1))
+    with pytest.raises(ValueError, match="count twice"):
+        run_year(Scenario("y", streams))
+    reused = (streams[0], Stream("b", _course(), runs=1, develop=False))
+    assert run_year(Scenario("y", reused)).hours_worked == 10 + 2 * 7
+
+
+def test_borrowing_material_needs_no_development_lines():
+    bare = _course().with_(efforts=(Effort("teach", 7),))
+    for order in (1, -1):
+        streams = (Stream("a", _course(), runs=1, material="m"), Stream("b", bare, runs=1, material="m", develop=False))
+        assert run_year(Scenario("y", streams[::order])).hours_worked == 10 + 2 * 7
+
+
+def test_development_lines_are_rounded_when_compared():
+    a = _course().with_(efforts=(Effort("make", 0.1 + 0.2, per="development"),))
+    b = _course().with_(efforts=(Effort("make", 0.3, per="development"),))
+    year = run_year(Scenario("y", (Stream("a", a, runs=1), Stream("b", b, runs=1))))
+    assert year.hours_worked == pytest.approx(0.3)
+
+
+@pytest.mark.parametrize("bad", [0, -1, float("nan"), float("inf")])
+def test_contact_day_hours_must_be_positive(bad):
+    with pytest.raises(ValueError, match="contact_day_hours"):
+        run_year(Scenario("y", ()), contact_day_hours=bad)
+
+
+def test_no_seats_and_per_group_seats():
+    empty = run_year(Scenario("y", (Stream("a", _course(), runs=1, seats=0),)))
+    assert (empty.revenue, empty.direct_costs, empty.fees) == (0, 0, 0)
+    group = _course().with_(unit="per_group")
+    full, small = (run_year(Scenario("y", (Stream("a", group, runs=1, seats=n),))) for n in (None, 2))
+    assert (small.revenue, small.fees) == (full.revenue, full.fees) and small.direct_costs == 2 * 5
+
+
+def test_development_costs_are_rounded_when_compared():
+    a, b = (_course().with_(costs=(Cost("venue", x, per="development"),)) for x in (0.1 + 0.2, 0.3))
+    year = run_year(Scenario("y", (Stream("a", a, runs=1), Stream("b", b, runs=1))))
+    assert year.direct_costs == pytest.approx(0.3)

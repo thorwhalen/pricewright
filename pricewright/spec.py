@@ -25,13 +25,15 @@ A ``scenarios:`` list adds years of mixed work (see :mod:`pricewright.scenario`)
           - {offering: talk, name: partner, runs: 5, revenue_per_run: 600}
 
 A stream's ``offering`` is an offering's ``id``, its ``name`` defaults to that id, and
-its other keys are the fields of :class:`~pricewright.scenario.Stream`.
+its other keys are the fields of :class:`~pricewright.scenario.Stream` (``seats``, say).
+``rates.contact_day_hours`` sets the contact hours in one delivered day (default:
+``rates.hours_per_day``). A spec built in Python may give ``contributions`` as a function.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +69,7 @@ _NUMBER_KEYS = {
     "fixed_costs",
     "fixed_hours",
     "contributions",
+    "seats",
 }
 
 
@@ -205,6 +208,8 @@ def _check_keys(item: Any, allowed: set[str], where: str) -> dict:
         raise ValueError(f"{where}: unknown keys {unknown}; allowed: {sorted(allowed)}")
     out = {k: v for k, v in item.items() if v is not None}
     for k in sorted(_NUMBER_KEYS & set(out)):
+        if k == "contributions" and callable(out[k]):  # a spec built in Python
+            continue
         if isinstance(out[k], bool) or not isinstance(out[k], (int, float)):
             raise TypeError(f"{where}: {k} must be a number; got {out[k]!r}")
     return out
@@ -228,11 +233,18 @@ def _stream(item: Any, entries: Mapping[str, Entry], where: str) -> Stream:
         raise KeyError(f"{where}: no offering {key!r}; offerings: {list(entries)}")
     quote = entries[key].quote
     kwargs = {**item, "offering": quote.offering, "name": str(item.get("name", key))}
-    kwargs.setdefault("revenue_per_run", quote.revenue)  # the price the card prints
-    return Stream(**kwargs)
+    stream = Stream(**kwargs)  # validates seats before any revenue is derived from it
+    if stream.revenue_per_run is None:  # the price the card prints, not run_year's own rounding
+        stream = replace(stream, revenue_per_run=quote.revenue_for(stream.seats))
+    return stream
 
 
 def _years(spec: Mapping, rates: Rates, entries: Sequence[Entry]):
+    contact_day_hours = spec.get("rates", {}).get("contact_day_hours")  # one per card: the years share a table
+    if contact_day_hours is not None and (
+        isinstance(contact_day_hours, bool) or not isinstance(contact_day_hours, (int, float))
+    ):
+        raise TypeError(f"rates: contact_day_hours must be a number; got {contact_day_hours!r}")
     scenarios = _list(spec.get("scenarios") or [], "scenarios")
     by_id = {e.id: e for e in entries}
     if scenarios and len(by_id) != len(entries):
@@ -259,7 +271,13 @@ def _years(spec: Mapping, rates: Rates, entries: Sequence[Entry]):
             fixed_costs=sc.get("fixed_costs", 0.0),
             fixed_hours=sc.get("fixed_hours", 0.0),
         )
-        yield run_year(scenario, rates=rates, contributions=sc.get("contributions", 0.0), own_roles=own_roles)
+        yield run_year(
+            scenario,
+            rates=rates,
+            contributions=sc.get("contributions", 0.0),
+            own_roles=own_roles,
+            contact_day_hours=contact_day_hours,
+        )
 
 
 def build_card(spec: Mapping, *, rounder=nice_round) -> Card:
