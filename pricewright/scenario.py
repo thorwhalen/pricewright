@@ -114,7 +114,8 @@ class Stream:
         filled = self.seats if given else self.offering.participants_expected  # what run_year books
         if cap is not None and filled > cap:
             what = "seats" if given else "no seats given and participants_expected"
-            raise ValueError(f"{self.name}: {what}={filled} exceeds the offering's participants_cap={cap}")
+            hint = "" if given else " (give the stream `seats`, or set the offering's `expected`)"
+            raise ValueError(f"{self.name}: {what}={filled} exceeds the offering's participants_cap={cap}{hint}")
         for attr in (
             "runs",
             "revenue_per_run",
@@ -331,7 +332,7 @@ def run_year(
 ) -> YearResult:
     """The year of ``scenario``.
 
-    ``own_roles``: the roles whose hours are the owner's (``None``: every role); the
+    ``own_roles``: the roles (of ``rates.day_rates``) whose hours are the owner's (``None``: every role); the
     hours of the others are paid to them at their rate in ``rates``.
 
     ``contact_day_hours``: the contact hours that make one delivered day (``None``:

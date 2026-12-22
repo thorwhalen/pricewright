@@ -48,6 +48,8 @@ def test_a_numeric_and_a_text_material_are_one_course():
         ]
         return build_card(_spec(streams=streams)).years[0].hours_worked
 
-    assert hours(2026, "2026") == hours("2026", "2026")
-    with pytest.raises(TypeError, match="material"):
-        hours([1], [1])
+    one_course = hours("2026", "2026")
+    assert hours(2026, "2026") == hours(2026.0, "2026") == one_course
+    for bad in ([1], True):
+        with pytest.raises(TypeError, match="material"):
+            hours(bad, bad)
