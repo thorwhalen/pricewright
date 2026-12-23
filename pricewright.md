@@ -1,4 +1,4 @@
-> built 2026-12-22 21:36 UTC from c841649 (main) · pricewright 0.0.5. Details: build_info.json
+> built 2026-12-23 12:38 UTC from 9ef78ec (main) · pricewright 0.0.6. Details: build_info.json
 
 # index.html.md
 
@@ -1250,9 +1250,10 @@ up front from the policy’s hotel cap and per diem, and invoiced against receip
 
 ### Functions
 
-| [`nights_needed`](_autosummary/pricewright.travel.html.md#pricewright.travel.nights_needed)(trip[, policy])           | (night before, night after, total nights) for a trip under a policy.   |
-|------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
-| [`travel_addon`](_autosummary/pricewright.travel.html.md#pricewright.travel.travel_addon)(trip, \*[, policy, rates]) | The travel line of a quote: time fee plus estimated expenses.          |
+| [`is_local`](_autosummary/pricewright.travel.html.md#pricewright.travel.is_local)(trip[, policy])                | Whether the travellers sleep at home: the trip is too short to call for a night away.   |
+|------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`nights_needed`](_autosummary/pricewright.travel.html.md#pricewright.travel.nights_needed)(trip[, policy])           | (night before, night after, total nights) for a trip under a policy.                    |
+| [`travel_addon`](_autosummary/pricewright.travel.html.md#pricewright.travel.travel_addon)(trip, \*[, policy, rates]) | The travel line of a quote: time fee plus estimated expenses.                           |
 
 ### Classes
 
@@ -1278,6 +1279,20 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One engagement’s travel, as the provider would estimate it before quoting.
 
+### pricewright.travel.is_local(trip, policy=None)
+
+Whether the travellers sleep at home: the trip is too short to call for a night away.
+
+The free hours do not matter here: they say what is billed, not where people sleep.
+
+```pycon
+>>> is_local(Trip(one_way_hours=0.75)), is_local(Trip(one_way_hours=2))
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### pricewright.travel.nights_needed(trip, policy=None)
 
 (night before, night after, total nights) for a trip under a policy.
@@ -1291,6 +1306,8 @@ One engagement’s travel, as the provider would estimate it before quoting.
 (False, False, 0)
 >>> nights_needed(Trip(one_way_hours=5, working_days=2))
 (True, True, 3)
+>>> nights_needed(Trip(one_way_hours=0.75, working_days=2))  # home every evening
+(False, False, 0)
 ```
 
 * **Return type:**
@@ -1359,7 +1376,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 21:36 UTC** from commit c841649 on branch main, for **pricewright 0.0.5** (from pyproject.toml).
+This documentation was built on **2026-12-23 12:38 UTC** from commit 9ef78ec on branch main, for **pricewright 0.0.6** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -1368,7 +1385,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                           |
 |---------------------|-------------------------------------------|
-| Commit              | c84164931332b12ed0ccb6dc476a851a1aa22fcd  |
+| Commit              | 9ef78eca2af91e3542e793f80dd7a75d1f16d10e  |
 | Branch              | main                                      |
 | Tags at this commit | none                                      |
 | Working tree        | clean                                     |
@@ -1379,9 +1396,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/pricewright                                                        |
-| Run          | 51175778834                                                                   |
+| Run          | 51333956187                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | c84164931332b12ed0ccb6dc476a851a1aa22fcd (in the history of the built commit) |
+| Event commit | 9ef78eca2af91e3542e793f80dd7a75d1f16d10e (in the history of the built commit) |
 
 ## Tools
 
@@ -1406,13 +1423,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.5, the same as the documented version.
+Latest release: 0.0.6, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/pricewright && cd pricewright
-git checkout c84164931332b12ed0ccb6dc476a851a1aa22fcd
+git checkout 9ef78eca2af91e3542e793f80dd7a75d1f16d10e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

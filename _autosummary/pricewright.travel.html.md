@@ -22,9 +22,10 @@ up front from the policy’s hotel cap and per diem, and invoiced against receip
 
 ### Functions
 
-| [`nights_needed`](#pricewright.travel.nights_needed)(trip[, policy])           | (night before, night after, total nights) for a trip under a policy.   |
-|------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
-| [`travel_addon`](#pricewright.travel.travel_addon)(trip, \*[, policy, rates]) | The travel line of a quote: time fee plus estimated expenses.          |
+| [`is_local`](#pricewright.travel.is_local)(trip[, policy])                | Whether the travellers sleep at home: the trip is too short to call for a night away.   |
+|------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`nights_needed`](#pricewright.travel.nights_needed)(trip[, policy])           | (night before, night after, total nights) for a trip under a policy.                    |
+| [`travel_addon`](#pricewright.travel.travel_addon)(trip, \*[, policy, rates]) | The travel line of a quote: time fee plus estimated expenses.                           |
 
 ### Classes
 
@@ -50,6 +51,20 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One engagement’s travel, as the provider would estimate it before quoting.
 
+### pricewright.travel.is_local(trip, policy=None)
+
+Whether the travellers sleep at home: the trip is too short to call for a night away.
+
+The free hours do not matter here: they say what is billed, not where people sleep.
+
+```pycon
+>>> is_local(Trip(one_way_hours=0.75)), is_local(Trip(one_way_hours=2))
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### pricewright.travel.nights_needed(trip, policy=None)
 
 (night before, night after, total nights) for a trip under a policy.
@@ -63,6 +78,8 @@ One engagement’s travel, as the provider would estimate it before quoting.
 (False, False, 0)
 >>> nights_needed(Trip(one_way_hours=5, working_days=2))
 (True, True, 3)
+>>> nights_needed(Trip(one_way_hours=0.75, working_days=2))  # home every evening
+(False, False, 0)
 ```
 
 * **Return type:**

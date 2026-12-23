@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T21:36:20Z",
+  "built_at": "2026-12-23T12:38:44Z",
   "package": {
     "name": "pricewright",
-    "version": "0.0.5",
+    "version": "0.0.6",
     "display_name": "pricewright",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "c84164931332b12ed0ccb6dc476a851a1aa22fcd",
-    "short_commit": "c841649",
+    "commit": "9ef78eca2af91e3542e793f80dd7a75d1f16d10e",
+    "short_commit": "9ef78ec",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/pricewright",
-    "commit_url": "https://github.com/thorwhalen/pricewright/commit/c84164931332b12ed0ccb6dc476a851a1aa22fcd",
+    "commit_url": "https://github.com/thorwhalen/pricewright/commit/9ef78eca2af91e3542e793f80dd7a75d1f16d10e",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/pricewright",
-    "sha": "c84164931332b12ed0ccb6dc476a851a1aa22fcd",
+    "sha": "9ef78eca2af91e3542e793f80dd7a75d1f16d10e",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51175778834",
-    "run_url": "https://github.com/thorwhalen/pricewright/actions/runs/51175778834",
+    "run_id": "51333956187",
+    "run_url": "https://github.com/thorwhalen/pricewright/actions/runs/51333956187",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 10,
-    "objects_documented": 100
+    "objects_documented": 101
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.5",
+    "latest": "0.0.6",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/pricewright && cd pricewright\ngit checkout c84164931332b12ed0ccb6dc476a851a1aa22fcd\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/pricewright && cd pricewright\ngit checkout 9ef78eca2af91e3542e793f80dd7a75d1f16d10e\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

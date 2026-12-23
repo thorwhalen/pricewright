@@ -144,10 +144,13 @@ up front from the policy’s hotel cap and per diem, and invoiced against receip
 <p class="rubric">Functions</p>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#pricewright.travel.nights_needed" title="pricewright.travel.nights_needed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nights_needed</span></code></a>(trip[, policy])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pricewright.travel.is_local" title="pricewright.travel.is_local"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_local</span></code></a>(trip[, policy])</p></td>
+<td><p>Whether the travellers sleep at home: the trip is too short to call for a night away.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#pricewright.travel.nights_needed" title="pricewright.travel.nights_needed"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nights_needed</span></code></a>(trip[, policy])</p></td>
 <td><p>(night before, night after, total nights) for a trip under a policy.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#pricewright.travel.travel_addon" title="pricewright.travel.travel_addon"><code class="xref py py-obj docutils literal notranslate"><span class="pre">travel_addon</span></code></a>(trip, *[, policy, rates])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pricewright.travel.travel_addon" title="pricewright.travel.travel_addon"><code class="xref py py-obj docutils literal notranslate"><span class="pre">travel_addon</span></code></a>(trip, *[, policy, rates])</p></td>
 <td><p>The travel line of a quote: time fee plus estimated expenses.</p></td>
 </tr>
 </tbody>
@@ -191,6 +194,21 @@ up front from the policy’s hotel cap and per diem, and invoiced against receip
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="pricewright.travel.is_local">
+<span class="sig-prename descclassname"><span class="pre">pricewright.travel.</span></span><span class="sig-name descname"><span class="pre">is_local</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">trip</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pricewright/travel.html#is_local"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#pricewright.travel.is_local" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#pricewright.travel.is_local'">¶</a></dt>
+<dd><p>Whether the travellers sleep at home: the trip is too short to call for a night away.</p>
+<p>The free hours do not matter here: they say what is billed, not where people sleep.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">is_local</span><span class="p">(</span><span class="n">Trip</span><span class="p">(</span><span class="n">one_way_hours</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)),</span> <span class="n">is_local</span><span class="p">(</span><span class="n">Trip</span><span class="p">(</span><span class="n">one_way_hours</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</span><span id="line-2"><span class="go">(True, False)</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="pricewright.travel.nights_needed">
 <span class="sig-prename descclassname"><span class="pre">pricewright.travel.</span></span><span class="sig-name descname"><span class="pre">nights_needed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">trip</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pricewright/travel.html#nights_needed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#pricewright.travel.nights_needed" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#pricewright.travel.nights_needed'">¶</a></dt>
 <dd><p>(night before, night after, total nights) for a trip under a policy.</p>
@@ -202,6 +220,8 @@ up front from the policy’s hotel cap and per diem, and invoiced against receip
 </span><span id="line-6"><span class="go">(False, False, 0)</span>
 </span><span id="line-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">nights_needed</span><span class="p">(</span><span class="n">Trip</span><span class="p">(</span><span class="n">one_way_hours</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">working_days</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
 </span><span id="line-8"><span class="go">(True, True, 3)</span>
+</span><span id="line-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">nights_needed</span><span class="p">(</span><span class="n">Trip</span><span class="p">(</span><span class="n">one_way_hours</span><span class="o">=</span><span class="mf">0.75</span><span class="p">,</span> <span class="n">working_days</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>  <span class="c1"># home every evening</span>
+</span><span id="line-10"><span class="go">(False, False, 0)</span>
 </span></code></pre></div>
 </div>
 <dl class="field-list simple">
@@ -233,6 +253,7 @@ up front from the policy’s hotel cap and per diem, and invoiced against receip
 <li><a :data-current="activeSection === '#pricewright.travel.TravelPolicy'" class="reference internal" href="#pricewright.travel.TravelPolicy"><code class="docutils literal notranslate"><span class="pre">TravelPolicy</span></code></a></li>
 <li><a :data-current="activeSection === '#pricewright.travel.TravelQuote'" class="reference internal" href="#pricewright.travel.TravelQuote"><code class="docutils literal notranslate"><span class="pre">TravelQuote</span></code></a></li>
 <li><a :data-current="activeSection === '#pricewright.travel.Trip'" class="reference internal" href="#pricewright.travel.Trip"><code class="docutils literal notranslate"><span class="pre">Trip</span></code></a></li>
+<li><a :data-current="activeSection === '#pricewright.travel.is_local'" class="reference internal" href="#pricewright.travel.is_local"><code class="docutils literal notranslate"><span class="pre">is_local()</span></code></a></li>
 <li><a :data-current="activeSection === '#pricewright.travel.nights_needed'" class="reference internal" href="#pricewright.travel.nights_needed"><code class="docutils literal notranslate"><span class="pre">nights_needed()</span></code></a></li>
 <li><a :data-current="activeSection === '#pricewright.travel.travel_addon'" class="reference internal" href="#pricewright.travel.travel_addon"><code class="docutils literal notranslate"><span class="pre">travel_addon()</span></code></a></li>
 </ul>
@@ -248,7 +269,7 @@ up front from the policy’s hotel cap and per diem, and invoiced against receip
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=282f96c0"></script>
+<script src="../_static/documentation_options.js?v=1fd71caa"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
