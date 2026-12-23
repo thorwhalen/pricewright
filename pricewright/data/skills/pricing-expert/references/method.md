@@ -41,8 +41,8 @@ Always list, in the report, which inputs were defaulted and which the provider c
 ## 3. The card-wide checks (`pricewright.check_card`)
 
 - **effective_rate_spread**: each offering's effective hourly rate (after fees and costs, over all hours worked) against the card's median. A big gap is either an error or a positioning choice; make it explicit.
-- **dominance**: an offering with fewer contact hours *and* fewer hours worked must not cost more in total than another. Catches "talk dearer than a full day".
-- **private_vs_seats**: a private group price must not exceed cap x the open seat price.
+- **dominance**: an offering with fewer contact hours *and* fewer hours worked must not cost more in total than another, unless third-party costs such as a venue make the difference. Offerings without hours (credits) are left out. Catches "talk dearer than a full day".
+- **private_vs_seats**: a private group price must not exceed cap x the open seat price (counted for the same hours when the open session is shorter by more than a quarter).
 - **online_vs_onsite**: same content, the online unit price must not exceed the on-site one (before travel). The gap is reported; it comes from the hours (commute, setup, venue, printing), not from a guessed percentage.
 - **volume_per_hour**: within a family, more contact hours should not cost more per hour (packs, longer formats).
 
