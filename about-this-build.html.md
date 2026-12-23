@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 12:41 UTC** from commit 9a1bc3c on branch main, for **pricewright 0.0.7** (from pyproject.toml).
+This documentation was built on **2026-12-23 12:46 UTC** from commit 685535d on branch main, for **pricewright 0.0.8** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                           |
 |---------------------|-------------------------------------------|
-| Commit              | 9a1bc3c3a646986361edaa518bf9fea7d814bf58  |
+| Commit              | 685535d84cf90e829c310ea84a0fd0a47ee89025  |
 | Branch              | main                                      |
 | Tags at this commit | none                                      |
 | Working tree        | clean                                     |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/pricewright                                                        |
-| Run          | 51334461178                                                                   |
+| Run          | 51335414635                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 9a1bc3c3a646986361edaa518bf9fea7d814bf58 (in the history of the built commit) |
+| Event commit | 685535d84cf90e829c310ea84a0fd0a47ee89025 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.7, the same as the documented version.
+Latest release: 0.0.8, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/pricewright && cd pricewright
-git checkout 9a1bc3c3a646986361edaa518bf9fea7d814bf58
+git checkout 685535d84cf90e829c310ea84a0fd0a47ee89025
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -88,9 +88,11 @@ One run’s revenue when `seats` attend: per seat for a per-person price, else t
 
 The hours-weighted target hourly rate of the roles involved.
 
-### pricewright.model.price(offering, rates=None, \*, rounder=<function nice_round>)
+### pricewright.model.price(offering, rates=None, `*`, rounder=None)
 
 Price one offering from its effort and costs.
+
+The price is rounded by `rounder`, else as the offering’s `rounding` says, else by `nice_round`.
 
 ```pycon
 >>> from pricewright.base import Effort

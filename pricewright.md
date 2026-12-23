@@ -1,4 +1,4 @@
-> built 2026-12-23 12:41 UTC from 9a1bc3c (main) · pricewright 0.0.7. Details: build_info.json
+> built 2026-12-23 12:46 UTC from 685535d (main) · pricewright 0.0.8. Details: build_info.json
 
 # index.html.md
 
@@ -199,7 +199,7 @@ Hours of one role. `per` says what the hours scale with.
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-### *class* pricewright.Offering(name, specialty, unit, delivery='online', contact_hours=0.0, duration_s=None, participants_expected=1, participants_cap=None, efforts=(), costs=(), amortize_runs=1.0, fees_pct=0.0, fees_fixed_per_txn=0.0, contingency=0.1, margin=0.1, positioning=1.0, family='', includes=(), terms=(), notes='')
+### *class* pricewright.Offering(name, specialty, unit, delivery='online', contact_hours=0.0, duration_s=None, participants_expected=1, participants_cap=None, efforts=(), costs=(), amortize_runs=1.0, fees_pct=0.0, fees_fixed_per_txn=0.0, contingency=0.1, margin=0.1, positioning=1.0, family='', includes=(), terms=(), notes='', rounding='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -363,9 +363,11 @@ Days delivered; `nan` when a stream that ran has no known delivered days.
 
 Left after contributions, fees, direct, others’ and fixed costs (before income tax).
 
-### pricewright.build_card(spec, \*, rounder=<function nice_round>)
+### pricewright.build_card(spec, `*`, rounder=None)
 
 Price, check, position and stress-test every offering of a spec.
+
+`rounder` rounds every price; without it, each offering’s own rounding holds.
 
 * **Return type:**
   [`Card`](_autosummary/pricewright.spec.html.md#pricewright.spec.Card)
@@ -428,9 +430,11 @@ rather than silently treated as equal.
 * **Return type:**
   [`Position`](_autosummary/pricewright.research.html.md#pricewright.research.Position) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### pricewright.price(offering, rates=None, \*, rounder=<function nice_round>)
+### pricewright.price(offering, rates=None, `*`, rounder=None)
 
 Price one offering from its effort and costs.
+
+The price is rounded by `rounder`, else as the offering’s `rounding` says, else by `nice_round`.
 
 ```pycon
 >>> from pricewright.base import Effort
@@ -537,7 +541,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Hours of one role. `per` says what the hours scale with.
 
-### *class* pricewright.base.Offering(name, specialty, unit, delivery='online', contact_hours=0.0, duration_s=None, participants_expected=1, participants_cap=None, efforts=(), costs=(), amortize_runs=1.0, fees_pct=0.0, fees_fixed_per_txn=0.0, contingency=0.1, margin=0.1, positioning=1.0, family='', includes=(), terms=(), notes='')
+### *class* pricewright.base.Offering(name, specialty, unit, delivery='online', contact_hours=0.0, duration_s=None, participants_expected=1, participants_cap=None, efforts=(), costs=(), amortize_runs=1.0, fees_pct=0.0, fees_fixed_per_txn=0.0, contingency=0.1, margin=0.1, positioning=1.0, family='', includes=(), terms=(), notes='', rounding='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -678,9 +682,11 @@ One run’s revenue when `seats` attend: per seat for a per-person price, else t
 
 The hours-weighted target hourly rate of the roles involved.
 
-### pricewright.model.price(offering, rates=None, \*, rounder=<function nice_round>)
+### pricewright.model.price(offering, rates=None, `*`, rounder=None)
 
 Price one offering from its effort and costs.
+
+The price is rounded by `rounder`, else as the offering’s `rounding` says, else by `nice_round`.
 
 ```pycon
 >>> from pricewright.base import Effort
@@ -925,9 +931,10 @@ Any `Callable[[float], float]` can replace it (the `rounder=` seam).
 
 ### Functions
 
-| [`nice_round`](_autosummary/pricewright.rounding.html.md#pricewright.rounding.nice_round)(x, \*[, steps, up])   | Round `x` to a magnitude-dependent step.                       |
-|-----------------------------------------------------------------------------------|----------------------------------------------------------------|
-| [`no_round`](_autosummary/pricewright.rounding.html.md#pricewright.rounding.no_round)(x)                      | The identity rounder, for inspecting the raw cost-plus figure. |
+| [`nice_round`](_autosummary/pricewright.rounding.html.md#pricewright.rounding.nice_round)(x, \*[, steps, up])   | Round `x` to a magnitude-dependent step.                                  |
+|-----------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`no_round`](_autosummary/pricewright.rounding.html.md#pricewright.rounding.no_round)(x)                      | The identity rounder, for inspecting the raw cost-plus figure.            |
+| [`round_up`](_autosummary/pricewright.rounding.html.md#pricewright.rounding.round_up)(x)                      | Round `x` up, in small steps: for a price that must not go below a floor. |
 
 ### pricewright.rounding.nice_round(x, `*`, steps=((100, 5), (1000, 10), (5000, 50), (20000, 100), (100000, 500), (inf, 1000)), up=False)
 
@@ -952,6 +959,18 @@ Round `x` to a magnitude-dependent step.
 ### pricewright.rounding.no_round(x)
 
 The identity rounder, for inspecting the raw cost-plus figure.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### pricewright.rounding.round_up(x)
+
+Round `x` up, in small steps: for a price that must not go below a floor.
+
+```pycon
+>>> [round_up(x) for x in (0.12, 2.3, 12.4, 87.2, 431)]
+[0.15, 2.5, 13, 88, 435]
+```
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
@@ -1215,9 +1234,11 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-### pricewright.spec.build_card(spec, \*, rounder=<function nice_round>)
+### pricewright.spec.build_card(spec, `*`, rounder=None)
 
 Price, check, position and stress-test every offering of a spec.
+
+`rounder` rounds every price; without it, each offering’s own rounding holds.
 
 * **Return type:**
   [`Card`](_autosummary/pricewright.spec.html.md#pricewright.spec.Card)
@@ -1382,7 +1403,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 12:41 UTC** from commit 9a1bc3c on branch main, for **pricewright 0.0.7** (from pyproject.toml).
+This documentation was built on **2026-12-23 12:46 UTC** from commit 685535d on branch main, for **pricewright 0.0.8** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -1391,7 +1412,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                           |
 |---------------------|-------------------------------------------|
-| Commit              | 9a1bc3c3a646986361edaa518bf9fea7d814bf58  |
+| Commit              | 685535d84cf90e829c310ea84a0fd0a47ee89025  |
 | Branch              | main                                      |
 | Tags at this commit | none                                      |
 | Working tree        | clean                                     |
@@ -1402,9 +1423,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/pricewright                                                        |
-| Run          | 51334461178                                                                   |
+| Run          | 51335414635                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 9a1bc3c3a646986361edaa518bf9fea7d814bf58 (in the history of the built commit) |
+| Event commit | 685535d84cf90e829c310ea84a0fd0a47ee89025 (in the history of the built commit) |
 
 ## Tools
 
@@ -1429,13 +1450,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.7, the same as the documented version.
+Latest release: 0.0.8, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/pricewright && cd pricewright
-git checkout 9a1bc3c3a646986361edaa518bf9fea7d814bf58
+git checkout 685535d84cf90e829c310ea84a0fd0a47ee89025
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

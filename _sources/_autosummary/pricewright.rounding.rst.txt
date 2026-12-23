@@ -10,4 +10,5 @@ pricewright.rounding
    
       nice_round
       no_round
+      round_up
    

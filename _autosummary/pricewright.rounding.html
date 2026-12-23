@@ -137,6 +137,9 @@ Any <code class="docutils literal notranslate"><span class="pre">Callable[[float
 <tr class="row-even"><td><p><a class="reference internal" href="#pricewright.rounding.no_round" title="pricewright.rounding.no_round"><code class="xref py py-obj docutils literal notranslate"><span class="pre">no_round</span></code></a>(x)</p></td>
 <td><p>The identity rounder, for inspecting the raw cost-plus figure.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#pricewright.rounding.round_up" title="pricewright.rounding.round_up"><code class="xref py py-obj docutils literal notranslate"><span class="pre">round_up</span></code></a>(x)</p></td>
+<td><p>Round <code class="docutils literal notranslate"><span class="pre">x</span></code> up, in small steps: for a price that must not go below a floor.</p></td>
+</tr>
 </tbody>
 </table>
 <dl class="py function">
@@ -171,12 +174,27 @@ Any <code class="docutils literal notranslate"><span class="pre">Callable[[float
 </dd>
 </dl>
 </dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="pricewright.rounding.round_up">
+<span class="sig-prename descclassname"><span class="pre">pricewright.rounding.</span></span><span class="sig-name descname"><span class="pre">round_up</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pricewright/rounding.html#round_up"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#pricewright.rounding.round_up" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#pricewright.rounding.round_up'">¶</a></dt>
+<dd><p>Round <code class="docutils literal notranslate"><span class="pre">x</span></code> up, in small steps: for a price that must not go below a floor.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">round_up</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.12</span><span class="p">,</span> <span class="mf">2.3</span><span class="p">,</span> <span class="mf">12.4</span><span class="p">,</span> <span class="mf">87.2</span><span class="p">,</span> <span class="mi">431</span><span class="p">)]</span>
+</span><span id="line-2"><span class="go">[0.15, 2.5, 13, 88, 435]</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
 </section>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#pricewright.rounding.nice_round'" class="reference internal" href="#pricewright.rounding.nice_round"><code class="docutils literal notranslate"><span class="pre">nice_round()</span></code></a></li>
 <li><a :data-current="activeSection === '#pricewright.rounding.no_round'" class="reference internal" href="#pricewright.rounding.no_round"><code class="docutils literal notranslate"><span class="pre">no_round()</span></code></a></li>
+<li><a :data-current="activeSection === '#pricewright.rounding.round_up'" class="reference internal" href="#pricewright.rounding.round_up"><code class="docutils literal notranslate"><span class="pre">round_up()</span></code></a></li>
 </ul>
 </div>
 </aside>
@@ -190,7 +208,7 @@ Any <code class="docutils literal notranslate"><span class="pre">Callable[[float
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=bbaf98b3"></script>
+<script src="../_static/documentation_options.js?v=53b53b71"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -60,9 +60,11 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-### pricewright.spec.build_card(spec, \*, rounder=<function nice_round>)
+### pricewright.spec.build_card(spec, `*`, rounder=None)
 
 Price, check, position and stress-test every offering of a spec.
+
+`rounder` rounds every price; without it, each offering’s own rounding holds.
 
 * **Return type:**
   [`Card`](#pricewright.spec.Card)

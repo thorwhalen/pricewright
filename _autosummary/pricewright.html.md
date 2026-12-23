@@ -87,7 +87,7 @@ Hours of one role. `per` says what the hours scale with.
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-### *class* pricewright.Offering(name, specialty, unit, delivery='online', contact_hours=0.0, duration_s=None, participants_expected=1, participants_cap=None, efforts=(), costs=(), amortize_runs=1.0, fees_pct=0.0, fees_fixed_per_txn=0.0, contingency=0.1, margin=0.1, positioning=1.0, family='', includes=(), terms=(), notes='')
+### *class* pricewright.Offering(name, specialty, unit, delivery='online', contact_hours=0.0, duration_s=None, participants_expected=1, participants_cap=None, efforts=(), costs=(), amortize_runs=1.0, fees_pct=0.0, fees_fixed_per_txn=0.0, contingency=0.1, margin=0.1, positioning=1.0, family='', includes=(), terms=(), notes='', rounding='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -251,9 +251,11 @@ Days delivered; `nan` when a stream that ran has no known delivered days.
 
 Left after contributions, fees, direct, others’ and fixed costs (before income tax).
 
-### pricewright.build_card(spec, \*, rounder=<function nice_round>)
+### pricewright.build_card(spec, `*`, rounder=None)
 
 Price, check, position and stress-test every offering of a spec.
+
+`rounder` rounds every price; without it, each offering’s own rounding holds.
 
 * **Return type:**
   [`Card`](pricewright.spec.html.md#pricewright.spec.Card)
@@ -316,9 +318,11 @@ rather than silently treated as equal.
 * **Return type:**
   [`Position`](pricewright.research.html.md#pricewright.research.Position) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### pricewright.price(offering, rates=None, \*, rounder=<function nice_round>)
+### pricewright.price(offering, rates=None, `*`, rounder=None)
 
 Price one offering from its effort and costs.
+
+The price is rounded by `rounder`, else as the offering’s `rounding` says, else by `nice_round`.
 
 ```pycon
 >>> from pricewright.base import Effort

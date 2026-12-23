@@ -40,7 +40,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Hours of one role. `per` says what the hours scale with.
 
-### *class* pricewright.base.Offering(name, specialty, unit, delivery='online', contact_hours=0.0, duration_s=None, participants_expected=1, participants_cap=None, efforts=(), costs=(), amortize_runs=1.0, fees_pct=0.0, fees_fixed_per_txn=0.0, contingency=0.1, margin=0.1, positioning=1.0, family='', includes=(), terms=(), notes='')
+### *class* pricewright.base.Offering(name, specialty, unit, delivery='online', contact_hours=0.0, duration_s=None, participants_expected=1, participants_cap=None, efforts=(), costs=(), amortize_runs=1.0, fees_pct=0.0, fees_fixed_per_txn=0.0, contingency=0.1, margin=0.1, positioning=1.0, family='', includes=(), terms=(), notes='', rounding='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

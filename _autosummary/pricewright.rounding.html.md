@@ -8,9 +8,10 @@ Any `Callable[[float], float]` can replace it (the `rounder=` seam).
 
 ### Functions
 
-| [`nice_round`](#pricewright.rounding.nice_round)(x, \*[, steps, up])   | Round `x` to a magnitude-dependent step.                       |
-|-----------------------------------------------------------------------------------|----------------------------------------------------------------|
-| [`no_round`](#pricewright.rounding.no_round)(x)                      | The identity rounder, for inspecting the raw cost-plus figure. |
+| [`nice_round`](#pricewright.rounding.nice_round)(x, \*[, steps, up])   | Round `x` to a magnitude-dependent step.                                  |
+|-----------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`no_round`](#pricewright.rounding.no_round)(x)                      | The identity rounder, for inspecting the raw cost-plus figure.            |
+| [`round_up`](#pricewright.rounding.round_up)(x)                      | Round `x` up, in small steps: for a price that must not go below a floor. |
 
 ### pricewright.rounding.nice_round(x, `*`, steps=((100, 5), (1000, 10), (5000, 50), (20000, 100), (100000, 500), (inf, 1000)), up=False)
 
@@ -35,6 +36,18 @@ Round `x` to a magnitude-dependent step.
 ### pricewright.rounding.no_round(x)
 
 The identity rounder, for inspecting the raw cost-plus figure.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
+### pricewright.rounding.round_up(x)
+
+Round `x` up, in small steps: for a price that must not go below a floor.
+
+```pycon
+>>> [round_up(x) for x in (0.12, 2.3, 12.4, 87.2, 431)]
+[0.15, 2.5, 13, 88, 435]
+```
 
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)

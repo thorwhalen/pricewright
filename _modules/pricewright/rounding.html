@@ -217,17 +217,44 @@
 </span><span id="line-43">        <span class="k">if</span> <span class="n">x</span> <span class="o">&lt;</span> <span class="n">bound</span><span class="p">:</span>
 </span><span id="line-44">            <span class="n">q</span> <span class="o">=</span> <span class="n">x</span> <span class="o">/</span> <span class="n">step</span>
 </span><span id="line-45">            <span class="n">n</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">q</span> <span class="o">-</span> <span class="mf">1e-9</span><span class="p">)</span> <span class="k">if</span> <span class="n">up</span> <span class="k">else</span> <span class="nb">round</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
-</span><span id="line-46">            <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="n">step</span><span class="p">)</span> <span class="k">if</span> <span class="nb">float</span><span class="p">(</span><span class="n">step</span><span class="p">)</span><span class="o">.</span><span class="n">is_integer</span><span class="p">()</span> <span class="k">else</span> <span class="n">n</span> <span class="o">*</span> <span class="n">step</span>
+</span><span id="line-46">            <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="n">step</span><span class="p">)</span> <span class="k">if</span> <span class="nb">float</span><span class="p">(</span><span class="n">step</span><span class="p">)</span><span class="o">.</span><span class="n">is_integer</span><span class="p">()</span> <span class="k">else</span> <span class="nb">round</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="n">step</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
 </span><span id="line-47">    <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span><span class="s2">"steps must end with an infinite bound"</span><span class="p">)</span></div>
 
 </span><span id="line-48">
 </span><span id="line-49">
+</span><span id="line-50"><span class="c1"># A price that starts from a cost floor: small steps, for :func:`round_up`.</span>
+</span><span id="line-51"><span class="n">FLOOR_STEPS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-52">    <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">),</span>
+</span><span id="line-53">    <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span>
+</span><span id="line-54">    <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+</span><span id="line-55">    <span class="p">(</span><span class="mi">1_000</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
+</span><span id="line-56">    <span class="p">(</span><span class="mi">10_000</span><span class="p">,</span> <span class="mi">50</span><span class="p">),</span>
+</span><span id="line-57">    <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="mi">500</span><span class="p">),</span>
+</span><span id="line-58"><span class="p">)</span>
+</span><span id="line-59">
+</span><span id="line-60">
+<div class="viewcode-block" id="round_up">
+<a class="viewcode-back" href="../../_autosummary/pricewright.rounding.html#pricewright.rounding.round_up">[docs]</a>
+</span><span id="line-61"><span class="k">def</span><span class="w"> </span><span class="nf">round_up</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="line-62"><span class="w">    </span><span class="sd">"""Round ``x`` up, in small steps: for a price that must not go below a floor.</span>
+</span><span id="line-63">
+</span><span id="line-64"><span class="sd">    &gt;&gt;&gt; [round_up(x) for x in (0.12, 2.3, 12.4, 87.2, 431)]</span>
+</span><span id="line-65"><span class="sd">    [0.15, 2.5, 13, 88, 435]</span>
+</span><span id="line-66"><span class="sd">    """</span>
+</span><span id="line-67">    <span class="k">return</span> <span class="n">nice_round</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="n">FLOOR_STEPS</span><span class="p">,</span> <span class="n">up</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+</span><span id="line-68">
+</span><span id="line-69">
 <div class="viewcode-block" id="no_round">
 <a class="viewcode-back" href="../../_autosummary/pricewright.rounding.html#pricewright.rounding.no_round">[docs]</a>
-</span><span id="line-50"><span class="k">def</span><span class="w"> </span><span class="nf">no_round</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="line-51"><span class="w">    </span><span class="sd">"""The identity rounder, for inspecting the raw cost-plus figure."""</span>
-</span><span id="line-52">    <span class="k">return</span> <span class="n">x</span></div>
+</span><span id="line-70"><span class="k">def</span><span class="w"> </span><span class="nf">no_round</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="line-71"><span class="w">    </span><span class="sd">"""The identity rounder, for inspecting the raw cost-plus figure."""</span>
+</span><span id="line-72">    <span class="k">return</span> <span class="n">x</span></div>
 
+</span><span id="line-73">
+</span><span id="line-74">
+</span><span id="line-75"><span class="c1"># What the ``rounding`` of an offering can name, also in a YAML spec.</span>
+</span><span id="line-76"><span class="n">ROUNDERS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Rounder</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"nice"</span><span class="p">:</span> <span class="n">nice_round</span><span class="p">,</span> <span class="s2">"up"</span><span class="p">:</span> <span class="n">round_up</span><span class="p">,</span> <span class="s2">"none"</span><span class="p">:</span> <span class="n">no_round</span><span class="p">}</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -241,7 +268,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=bbaf98b3"></script>
+    <script src="../../_static/documentation_options.js?v=53b53b71"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
