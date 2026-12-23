@@ -8,7 +8,7 @@ offering, where every euro comes from. Prose lines are never hard-wrapped.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from pricewright.model import Quote
 from pricewright.scenario import scenario_table
@@ -31,6 +31,15 @@ def _m(x: float, cur: str = "") -> str:
         return "–"
     s = f"{x:,.0f}"
     return f"{s} {cur}".strip()
+
+
+def _price(x: float, cur: str = "") -> str:
+    """A printed price: with its cents when it has any, as rounding them could go below a floor.
+
+    >>> _price(12.5, "EUR"), _price(1200)
+    ('12.50 EUR', '1,200')
+    """
+    return _m(x, cur) if math.isnan(x) or x == round(x) else f"{x:,.2f} {cur}".strip()
 
 
 def _table(header: Iterable[str], rows: Iterable[Iterable]) -> str:
@@ -83,7 +92,7 @@ def summary_table(card: Card) -> str:
         rows.append(
             (
                 o.name,
-                f"**{_m(q.unit_price, cur)}** {UNIT_LABEL.get(o.unit, o.unit)}",
+                f"**{_price(q.unit_price, cur)}** {UNIT_LABEL.get(o.unit, o.unit)}",
                 f"{o.contact_hours:g}" if o.contact_hours else "–",
                 seats,
                 f"{q.hours_total:.1f}",
@@ -170,7 +179,7 @@ def sensitivity_block(card: Card) -> str:
         return ""
     cur = card.rates.currency
     rates = sorted(card.sensitivity)
-    rows = [(e.quote.offering.name, *(_m(card.sensitivity[r][e.id]) for r in rates)) for e in card.entries]
+    rows = [(e.quote.offering.name, *(_price(card.sensitivity[r][e.id]) for r in rates)) for e in card.entries]
     return "\n".join(
         [
             "## How the card moves with the day rate",
@@ -196,34 +205,44 @@ def scenarios_block(card: Card) -> str:
     )
 
 
+_SMALL_PRICE = 100  # below it, the steps that lead to a price are shown with their cents
+
+
+def _money_of(q: Quote) -> Callable[..., str]:
+    """How the amounts behind a price are printed."""
+    return _price if q.unit_price < _SMALL_PRICE else _m
+
+
 def _waterfall(q: Quote) -> str:
     o, cur = q.offering, q.rates.currency
+    money = _money_of(q)
     rows = [
-        ("labour", _m(q.labour_total)),
-        ("third-party costs", _m(q.direct_total)),
-        (f"contingency {o.contingency:.0%}", _m(q.contingency_amount)),
-        (f"margin {o.margin:.0%} of price", _m(q.margin_amount)),
-        (f"fees {o.fees_pct:.1%} + {o.fees_fixed_per_txn:g} per payment", _m(q.fees_amount)),
+        ("labour", money(q.labour_total)),
+        ("third-party costs", money(q.direct_total)),
+        (f"contingency {o.contingency:.0%}", money(q.contingency_amount)),
+        (f"margin {o.margin:.0%} of price", money(q.margin_amount)),
+        (f"fees {o.fees_pct:.1%} + {o.fees_fixed_per_txn:g} per payment", money(q.fees_amount)),
     ]
     if o.positioning != 1:
-        rows.append((f"positioning x{o.positioning:g}", _m(q.revenue_raw - q.revenue_raw / o.positioning)))
-    rows.append(("= revenue needed per run", _m(q.revenue_raw)))
+        rows.append((f"positioning x{o.positioning:g}", money(q.revenue_raw - q.revenue_raw / o.positioning)))
+    rows.append(("= revenue needed per run", money(q.revenue_raw)))
     if o.unit == "per_person":
-        rows.append((f"/ {o.participants_expected} expected paying seats", _m(q.unit_price_raw)))
-    rows.append(("**printed price (rounded)**", f"**{_m(q.unit_price, cur)}**"))
+        rows.append((f"/ {o.participants_expected} expected paying seats", money(q.unit_price_raw)))
+    rows.append(("**printed price (rounded)**", f"**{_price(q.unit_price, cur)}**"))
     return _table(("Step", cur), rows)
 
 
 def entry_block(e: Entry) -> str:
     q, o = e.quote, e.quote.offering
     cur = q.rates.currency
+    money = _money_of(q)
     out = [f"### {o.name}", ""]
     if e.rationale:
         out += [e.rationale.strip(), ""]
-    labour = [(ln.label, ln.role, f"{ln.hours:.1f}", _m(ln.amount)) for ln in q.labour]
+    labour = [(ln.label, ln.role, f"{ln.hours:.1f}", money(ln.amount)) for ln in q.labour]
     out += [_table(("Work (per run)", "Role", "Hours", cur), labour), ""]
     if q.direct:
-        out += [_table(("Third-party costs (per run)", cur), [(ln.label, _m(ln.amount)) for ln in q.direct]), ""]
+        out += [_table(("Third-party costs (per run)", cur), [(ln.label, money(ln.amount)) for ln in q.direct]), ""]
     out += [_waterfall(q), ""]
     facts = [
         f"Hours worked per run: {q.hours_total:.1f}"

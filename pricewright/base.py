@@ -20,6 +20,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
+from pricewright.rounding import ROUNDERS
+
 Per = Literal["run", "participant", "development"]
 Unit = Literal["per_person", "per_group", "per_event", "per_project", "per_pack", "per_month", "per_session"]
 Delivery = Literal["online", "onsite", "recorded", "n/a"]
@@ -117,6 +119,7 @@ class Offering:
     includes: tuple[str, ...] = ()
     terms: tuple[str, ...] = ()
     notes: str = ""
+    rounding: str = ""  # a name in pricewright.rounding.ROUNDERS; empty: as the rest of the card
 
     def __post_init__(self):
         if not 0 <= self.margin < 1:
@@ -125,6 +128,8 @@ class Offering:
             raise ValueError(f"{self.name}: fees_pct must be in [0, 1); got {self.fees_pct}")
         if self.amortize_runs <= 0:
             raise ValueError(f"{self.name}: amortize_runs must be > 0; got {self.amortize_runs}")
+        if self.rounding != "" and self.rounding not in ROUNDERS:  # YAML reads "no" as False
+            raise ValueError(f"{self.name}: rounding must be one of {sorted(ROUNDERS)}; got {self.rounding!r}")
         if self.participants_expected < 1:
             raise ValueError(f"{self.name}: participants_expected must be >= 1")
 

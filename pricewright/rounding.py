@@ -43,10 +43,34 @@ def nice_round(x: float, *, steps: Sequence[tuple[float, float]] = DFLT_STEPS, u
         if x < bound:
             q = x / step
             n = math.ceil(q - 1e-9) if up else round(q)
-            return int(n * step) if float(step).is_integer() else n * step
+            return int(n * step) if float(step).is_integer() else round(n * step, 10)
     raise AssertionError("steps must end with an infinite bound")
+
+
+# A price that starts from a cost floor: small steps, for :func:`round_up`.
+FLOOR_STEPS: tuple[tuple[float, float], ...] = (
+    (1, 0.05),
+    (10, 0.5),
+    (100, 1),
+    (1_000, 5),
+    (10_000, 50),
+    (math.inf, 500),
+)
+
+
+def round_up(x: float) -> float:
+    """Round ``x`` up, in small steps: for a price that must not go below a floor.
+
+    >>> [round_up(x) for x in (0.12, 2.3, 12.4, 87.2, 431)]
+    [0.15, 2.5, 13, 88, 435]
+    """
+    return nice_round(x, steps=FLOOR_STEPS, up=True)
 
 
 def no_round(x: float) -> float:
     """The identity rounder, for inspecting the raw cost-plus figure."""
     return x
+
+
+# What the ``rounding`` of an offering can name, also in a YAML spec.
+ROUNDERS: dict[str, Rounder] = {"nice": nice_round, "up": round_up, "none": no_round}
