@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import combinations
 
-from pricewright.model import Quote
+from pricewright.model import Quote, _scale
 
 
 @dataclass(frozen=True)
@@ -56,10 +56,11 @@ def effective_rate_spread(quotes: Sequence[Quote], *, tolerance: float = 0.2) ->
 
 def dominance(quotes: Sequence[Quote], *, slack: float = 0.05, fewer: float = 0.9) -> Iterator[Finding]:
     """An offering that needs clearly fewer hours of work (at most ``fewer`` x) and no more
-    contact hours than another must not ask more for that work (group, event, project or session units).
+    contact hours than another must not cost more in total (group, event, project or session units).
 
-    What is compared is the share of the price that pays for the work, not for third-party
-    costs: a dear venue is no contradiction. Offerings without hours (credits) are skipped.
+    It is no contradiction when the work costs less and third-party costs (a venue) make the
+    difference. Work that is bought (``kind="subcontract"``) counts as work. Offerings
+    without hours (credits) are skipped.
     """
     units = ("per_group", "per_event", "per_project", "per_pack", "per_session")
     group_like = [q for q in quotes if q.offering.unit in units and q.hours_total]
@@ -69,14 +70,15 @@ def dominance(quotes: Sequence[Quote], *, slack: float = 0.05, fewer: float = 0.
             if (
                 so.contact_hours <= bo.contact_hours
                 and small.hours_total <= big.hours_total * fewer
+                and small.revenue > big.revenue * (1 + slack)
                 and _for_the_work(small) > _for_the_work(big) * (1 + slack)
             ):
                 yield Finding(
                     "dominance",
                     "error",
                     f"{so.name} ({so.contact_hours:g} h delivered, {small.hours_total:.0f} h worked) costs "
-                    f"{_for_the_work(small):,.0f}, more than {bo.name} ({bo.contact_hours:g} h, {big.hours_total:.0f} h) "
-                    f"at {_for_the_work(big):,.0f} (without the part for third-party costs)",
+                    f"{small.revenue:,.0f}, more than {bo.name} ({bo.contact_hours:g} h, {big.hours_total:.0f} h) "
+                    f"at {big.revenue:,.0f}",
                     (so.name, bo.name),
                 )
 
@@ -84,7 +86,7 @@ def dominance(quotes: Sequence[Quote], *, slack: float = 0.05, fewer: float = 0.
 def private_vs_seats(quotes: Sequence[Quote]) -> Iterator[Finding]:
     """A private group should never cost more than buying every seat of the open version.
 
-    An open session clearly shorter than the private one is another product, not its open version.
+    When the open session is clearly shorter, its seats are counted for the hours of the private one.
     """
     by_family = _families(quotes)
     for qs in by_family.values():
@@ -94,15 +96,16 @@ def private_vs_seats(quotes: Sequence[Quote]) -> Iterator[Finding]:
             for p in privs:
                 if p.offering.delivery != o.offering.delivery:
                     continue
-                if p.offering.contact_hours > o.offering.contact_hours and not _about_as_long(p, o):
-                    continue
-                seats = o.unit_price * o.offering.participants_cap
+                seats, more = o.unit_price * o.offering.participants_cap, ""
+                if p.offering.contact_hours > o.offering.contact_hours > 0 and not _about_as_long(p, o):
+                    seats *= p.offering.contact_hours / o.offering.contact_hours
+                    more = f", for {p.offering.contact_hours:g} h instead of {o.offering.contact_hours:g}"
                 if p.revenue > seats:
                     yield Finding(
                         "private_vs_seats",
                         "error",
                         f"{p.offering.name} at {p.revenue:,.0f} costs more than all "
-                        f"{o.offering.participants_cap} seats of {o.offering.name} ({seats:,.0f})",
+                        f"{o.offering.participants_cap} seats of {o.offering.name} ({seats:,.0f}{more})",
                         (p.offering.name, o.offering.name),
                     )
 
@@ -156,9 +159,10 @@ def volume_per_hour(quotes: Sequence[Quote], *, slack: float = 0.10) -> Iterator
 
 
 def _for_the_work(q: Quote) -> float:
-    """The share of the price that pays for the hours worked, not for third-party costs."""
+    """The share of the price that pays for work, own or bought, and for markups, not for other costs."""
+    bought = sum(c.amount * _scale(c.per, offering=q.offering) for c in q.offering.costs if c.kind != "subcontract")
     cost = q.labour_total + q.direct_total
-    return q.revenue * q.labour_total / cost if cost else 0.0
+    return q.revenue * (1 - bought / cost) if cost else 0.0
 
 
 def _about_as_long(a: Quote, b: Quote, *, tolerance: float = 0.25) -> bool:

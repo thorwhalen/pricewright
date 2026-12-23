@@ -91,8 +91,8 @@ def _found(check, *offerings):
     return [f.offerings for f in check_card([price(o, R) for o in offerings]) if f.check == check]
 
 
-def _job(name, *, hours, cost=0.0, **more):
-    costs = (Cost("venue", cost),)
+def _job(name, *, hours, cost=0.0, kind="venue", markup=0.0, **more):
+    costs = (Cost("bought", cost, kind=kind, markup=markup),)
     return Offering(name, "x", "per_project", efforts=(Effort("work", hours),), costs=costs, **more)
 
 
@@ -105,18 +105,28 @@ def test_the_larger_of_two_credit_packs_may_cost_more():
 def test_a_dear_venue_is_no_contradiction_but_dear_work_is():
     longer = _job("longer", hours=20)
     assert not _found("dominance", _job("venue", hours=10, cost=5000), longer)
-    dear = _job("dear", hours=10, cost=5000, positioning=3)
-    assert _found("dominance", dear, longer) == [("dear", "longer")]
+    for dear in (
+        _job("dear", hours=10, cost=5000, positioning=3),
+        _job("dear", hours=1, cost=6000, kind="subcontract"),
+        _job("dear", hours=2, cost=5000, markup=1),
+    ):
+        assert _found("dominance", dear, longer) == [("dear", "longer")]
 
 
-@pytest.mark.parametrize("hours, flagged", [(3, True), (6, True), (7, True), (14, False)])
-def test_a_private_day_is_not_set_against_the_seats_of_a_half_day(hours, flagged):
+def test_an_offering_that_costs_less_is_no_contradiction():
+    assert not _found("dominance", _job("a", hours=18), _job("b", hours=20, cost=2500, positioning=0.8))
+
+
+@pytest.mark.parametrize("hours, flagged", [(3, True), (6, True), (7, True), (14, False), (0, True)])
+def test_a_private_day_is_set_against_seats_for_the_same_hours(hours, flagged):
     seats = Offering(
-        "open", "x", "per_person", contact_hours=6, participants_expected=2, participants_cap=4,
-        efforts=(Effort("work", 6),), family="f",
+        "open", "x", "per_person", contact_hours=6 if hours else 0, participants_expected=2,
+        participants_cap=4, efforts=(Effort("work", 20),), family="f",
     )  # fmt: skip
-    private = Offering("private", "x", "per_group", contact_hours=hours, efforts=(Effort("work", 60),), family="f")
+    private = Offering("private", "x", "per_group", contact_hours=hours or 7, family="f", efforts=(Effort("work", 60),))
     assert bool(_found("private_vs_seats", seats, private)) is flagged
+    absurd = private.with_(positioning=10)
+    assert _found("private_vs_seats", seats, absurd) == [("private", "open")]
 
 
 def test_position_skips_unknown_currency():
