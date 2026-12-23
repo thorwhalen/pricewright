@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pricewright"
-version = "0.0.6"
+version = "0.0.7"
 description = "Price services and products from a model of their costs and effort, with travel, rate-card consistency checks and market comparables"
 readme = "README.md"
 license = "MIT"

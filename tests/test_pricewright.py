@@ -7,6 +7,7 @@ from dataclasses import asdict
 import pytest
 
 from pricewright import (
+    Cost,
     Effort,
     Offering,
     Rates,
@@ -71,6 +72,46 @@ def test_travel_local_is_free_and_far_needs_nights():
     assert far.nights == 2 and far.time_fee > 0 and far.expenses > 200
 
 
+def test_a_local_job_of_several_days_has_no_night_away():
+    assert travel_addon(Trip(one_way_hours=0.75, working_days=2), rates=R).total == 0
+    near = travel_addon(Trip(one_way_hours=1.25, working_days=2), rates=R)
+    assert (near.nights, near.days_away) == (0, 2)
+
+
+@pytest.mark.parametrize("free", [0, 0.5, 1, 4])
+def test_what_is_billed_does_not_decide_where_people_sleep(free):
+    policy = TravelPolicy(free_hours_each_way=free)
+    for hours, nights in ((0.75, 0), (2, 3)):
+        trip = Trip(one_way_hours=hours, working_days=3)
+        assert travel_addon(trip, rates=R, policy=policy).nights == nights
+
+
+def test_a_local_job_has_a_round_trip_every_day():
+    def quote(**trip):
+        return travel_addon(Trip(transport_round_trip=40, **trip), rates=R)
+
+    def of(q, kind):
+        return sum(line.amount for line in q.lines if line.kind == kind)
+
+    one, five = quote(one_way_hours=1.5), quote(one_way_hours=1.5, working_days=5)
+    for kind in ("travel_time", "transport"):
+        assert of(five, kind) == pytest.approx(5 * of(one, kind)) and of(one, kind) > 0
+    assert five.billable_travel_hours == 5 * one.billable_travel_hours
+    assert of(quote(one_way_hours=3, working_days=5), "transport") == 40
+
+
+def test_a_night_away_is_a_day_away():
+    policy = TravelPolicy(free_hours_each_way=6, overnight_threshold_hours=6)
+    q = travel_addon(Trip(one_way_hours=5, working_days=3), rates=R, policy=policy)
+    assert (q.nights, q.days_away) == (4, 5)
+
+
+def test_hours_that_are_not_billed_do_not_make_a_far_job_local():
+    policy = TravelPolicy(free_hours_each_way=4)
+    q = travel_addon(Trip(one_way_hours=3, working_days=2), rates=R, policy=policy)
+    assert (q.nights, q.days_away, q.time_fee) == (2, 3, 0)
+
+
 def test_travel_only_day_is_capped_at_fraction_of_day_rate():
     q = travel_addon(Trip(one_way_hours=7.9), rates=R, policy=TravelPolicy(no_work_flight_hours=99))
     cap = 0.5 * 700
@@ -120,6 +161,48 @@ def test_a_card_prints_the_cents_of_a_small_price():
     assert build_card(spec, rounder=lambda x: 7).entries[0].quote.unit_price == 7
     nice = {**spec, "offerings": [{**spec["offerings"][0], "rounding": "nice"}]}
     assert build_card(nice).entries[0].quote.unit_price == 0
+
+
+def _found(check, *offerings):
+    return [f.offerings for f in check_card([price(o, R) for o in offerings]) if f.check == check]
+
+
+def _job(name, *, hours, cost=0.0, kind="venue", markup=0.0, **more):
+    costs = (Cost("bought", cost, kind=kind, markup=markup),)
+    return Offering(name, "x", "per_project", efforts=(Effort("work", hours),), costs=costs, **more)
+
+
+def test_the_larger_of_two_credit_packs_may_cost_more():
+    packs = [credit_pack(credits=n, cost_per_credit=0.02) for n in (1000, 5000)]
+    assert not _found("dominance", *packs)
+    assert not _found("dominance", packs[1], _job("work", hours=1))
+
+
+def test_a_dear_venue_is_no_contradiction_but_dear_work_is():
+    longer = _job("longer", hours=20)
+    assert not _found("dominance", _job("venue", hours=10, cost=5000), longer)
+    for dear in (
+        _job("dear", hours=10, cost=5000, positioning=3),
+        _job("dear", hours=1, cost=6000, kind="subcontract"),
+        _job("dear", hours=2, cost=5000, markup=1),
+    ):
+        assert _found("dominance", dear, longer) == [("dear", "longer")]
+
+
+def test_an_offering_that_costs_less_is_no_contradiction():
+    assert not _found("dominance", _job("a", hours=18), _job("b", hours=20, cost=2500, positioning=0.8))
+
+
+@pytest.mark.parametrize("hours, flagged", [(3, True), (6, True), (7, True), (14, False), (0, True)])
+def test_a_private_day_is_set_against_seats_for_the_same_hours(hours, flagged):
+    seats = Offering(
+        "open", "x", "per_person", contact_hours=6 if hours else 0, participants_expected=2,
+        participants_cap=4, efforts=(Effort("work", 20),), family="f",
+    )  # fmt: skip
+    private = Offering("private", "x", "per_group", contact_hours=hours or 7, family="f", efforts=(Effort("work", 60),))
+    assert bool(_found("private_vs_seats", seats, private)) is flagged
+    absurd = private.with_(positioning=10)
+    assert _found("private_vs_seats", seats, absurd) == [("private", "open")]
 
 
 def test_position_skips_unknown_currency():
