@@ -46,7 +46,7 @@ from pricewright.base import Offering, Rates
 from pricewright.model import Quote, price
 from pricewright.ratecard import DFLT_CHECKS, Finding, check_card
 from pricewright.research import Comparable, Position, load_packet, position, select
-from pricewright.rounding import nice_round
+from pricewright.rounding import Rounder
 from pricewright.scenario import Scenario, Stream, YearResult, run_year
 from pricewright.specialties import get_specialty, template
 from pricewright.travel import TravelPolicy, TravelQuote, Trip, travel_addon
@@ -296,8 +296,11 @@ def _years(spec: Mapping, rates: Rates, entries: Sequence[Entry]):
         )
 
 
-def build_card(spec: Mapping, *, rounder=nice_round) -> Card:
-    """Price, check, position and stress-test every offering of a spec."""
+def build_card(spec: Mapping, *, rounder: Rounder | None = None) -> Card:
+    """Price, check, position and stress-test every offering of a spec.
+
+    ``rounder`` rounds every price; without it, each offering's own rounding holds.
+    """
     rates = _rates(spec)
     defaults = spec.get("defaults", {})
     comps = _packets(spec)

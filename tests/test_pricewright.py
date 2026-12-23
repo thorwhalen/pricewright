@@ -19,6 +19,7 @@ from pricewright import (
 )
 from pricewright.research import Comparable, position
 from pricewright.rounding import no_round
+from pricewright.specialties.software import credit_pack, plan
 from pricewright.specialties.training import open_workshop, private_workshop, talk
 
 R = Rates({"founder": 700})  # 100 per hour
@@ -83,6 +84,30 @@ def test_card_flags_a_talk_dearer_than_a_day():
     expensive_talk = talk().with_(positioning=12.0, name="Talk at 10k")
     found = check_card([price(expensive_talk, R), price(private_workshop(), R)])
     assert any(f.check == "dominance" and f.severity == "error" for f in found)
+
+
+@pytest.mark.parametrize("cost", [0.05, 0.7, 4.51, 12.3, 37.0, 431.0, 2310.0, 60_000.0])
+def test_a_software_price_is_not_below_its_floor(cost):
+    for o in (plan(fixed_cost_per_user_month=cost), credit_pack(credits=1, cost_per_credit=cost)):
+        q = price(o, R)
+        assert q.unit_price_raw <= q.unit_price <= max(q.unit_price_raw * 1.2, q.unit_price_raw + 0.5)
+        assert 1 - (cost + q.fees_at_price) / q.unit_price >= 0.6 * (1 - 0.05) - 0.5 / q.unit_price
+
+
+def test_a_given_rounder_wins_over_the_offering_s_own():
+    o = plan(fixed_cost_per_user_month=4.51)
+    assert price(o, R, rounder=no_round).unit_price == price(o, R).unit_price_raw
+    assert price(o.with_(rounder=lambda x: 99), R).unit_price == 99
+    assert price(plan(fixed_cost_per_user_month=4.51, rounder=no_round), R).unit_price != 13
+
+
+def test_a_card_prints_the_cents_of_a_small_price():
+    item = {"id": "p", "specialty": "software", "template": "plan", "name": "Small"}
+    spec = {"title": "t", "currency": "EUR", "offerings": [{**item, "params": {"fixed_cost_per_user_month": 0.7}}]}
+    card = build_card({**spec, "sensitivity": {"day_rates": [700]}})
+    assert card.entries[0].quote.unit_price == 2.5
+    assert render(card).count("2.50") == 3
+    assert build_card(spec, rounder=lambda x: 7).entries[0].quote.unit_price == 7
 
 
 def test_position_skips_unknown_currency():

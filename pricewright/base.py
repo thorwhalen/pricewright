@@ -20,6 +20,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
+from pricewright.rounding import Rounder
+
 Per = Literal["run", "participant", "development"]
 Unit = Literal["per_person", "per_group", "per_event", "per_project", "per_pack", "per_month", "per_session"]
 Delivery = Literal["online", "onsite", "recorded", "n/a"]
@@ -117,6 +119,7 @@ class Offering:
     includes: tuple[str, ...] = ()
     terms: tuple[str, ...] = ()
     notes: str = ""
+    rounder: Rounder | None = None  # how its price is rounded; None: as the rest of the card
 
     def __post_init__(self):
         if not 0 <= self.margin < 1:

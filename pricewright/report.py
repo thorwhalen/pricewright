@@ -33,6 +33,15 @@ def _m(x: float, cur: str = "") -> str:
     return f"{s} {cur}".strip()
 
 
+def _price(x: float, cur: str = "") -> str:
+    """A printed price: with its cents when it has any, as rounding them could go below a floor.
+
+    >>> _price(12.5, "EUR"), _price(1200)
+    ('12.50 EUR', '1,200')
+    """
+    return _m(x, cur) if x == round(x) else f"{x:,.2f} {cur}".strip()
+
+
 def _table(header: Iterable[str], rows: Iterable[Iterable]) -> str:
     header = list(header)
     out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
@@ -83,7 +92,7 @@ def summary_table(card: Card) -> str:
         rows.append(
             (
                 o.name,
-                f"**{_m(q.unit_price, cur)}** {UNIT_LABEL.get(o.unit, o.unit)}",
+                f"**{_price(q.unit_price, cur)}** {UNIT_LABEL.get(o.unit, o.unit)}",
                 f"{o.contact_hours:g}" if o.contact_hours else "–",
                 seats,
                 f"{q.hours_total:.1f}",
@@ -169,7 +178,7 @@ def sensitivity_block(card: Card) -> str:
         return ""
     cur = card.rates.currency
     rates = sorted(card.sensitivity)
-    rows = [(e.quote.offering.name, *(_m(card.sensitivity[r][e.id]) for r in rates)) for e in card.entries]
+    rows = [(e.quote.offering.name, *(_price(card.sensitivity[r][e.id]) for r in rates)) for e in card.entries]
     return "\n".join(
         [
             "## How the card moves with the day rate",
@@ -209,7 +218,7 @@ def _waterfall(q: Quote) -> str:
     rows.append(("= revenue needed per run", _m(q.revenue_raw)))
     if o.unit == "per_person":
         rows.append((f"/ {o.participants_expected} expected paying seats", _m(q.unit_price_raw)))
-    rows.append(("**printed price (rounded)**", f"**{_m(q.unit_price, cur)}**"))
+    rows.append(("**printed price (rounded)**", f"**{_price(q.unit_price, cur)}**"))
     return _table(("Step", cur), rows)
 
 

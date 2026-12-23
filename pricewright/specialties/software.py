@@ -7,12 +7,13 @@ metric, model, tiers, fences, tests) is the expert's job, from the reference
 
 Floor rule: ``floor = variable cost per unit / (1 - target gross margin)``, before
 payment fees, computed at the plan's *full* allowance (a user who uses everything
-must still leave the target margin).
+must still leave the target margin). The price is rounded up from there, in small steps.
 """
 
 from __future__ import annotations
 
 from pricewright.base import Cost, Offering
+from pricewright.rounding import round_up
 from pricewright.specialties import MarketRef, Specialty, register
 
 DEFAULTS: dict[str, float] = {
@@ -57,7 +58,7 @@ def plan(
         fees_fixed_per_txn=D["fees_fixed"],
         positioning=positioning,
         family="software",
-        **overrides,
+        **{"rounder": round_up, **overrides},
     )
 
 
