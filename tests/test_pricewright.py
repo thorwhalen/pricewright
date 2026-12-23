@@ -5,6 +5,7 @@ import math
 import pytest
 
 from pricewright import (
+    Cost,
     Effort,
     Offering,
     Rates,
@@ -19,6 +20,7 @@ from pricewright import (
 )
 from pricewright.research import Comparable, position
 from pricewright.rounding import no_round
+from pricewright.specialties.software import credit_pack
 from pricewright.specialties.training import open_workshop, private_workshop, talk
 
 R = Rates({"founder": 700})  # 100 per hour
@@ -83,6 +85,38 @@ def test_card_flags_a_talk_dearer_than_a_day():
     expensive_talk = talk().with_(positioning=12.0, name="Talk at 10k")
     found = check_card([price(expensive_talk, R), price(private_workshop(), R)])
     assert any(f.check == "dominance" and f.severity == "error" for f in found)
+
+
+def _found(check, *offerings):
+    return [f.offerings for f in check_card([price(o, R) for o in offerings]) if f.check == check]
+
+
+def _job(name, *, hours, cost=0.0, **more):
+    costs = (Cost("venue", cost),)
+    return Offering(name, "x", "per_project", efforts=(Effort("work", hours),), costs=costs, **more)
+
+
+def test_the_larger_of_two_credit_packs_may_cost_more():
+    packs = [credit_pack(credits=n, cost_per_credit=0.02) for n in (1000, 5000)]
+    assert not _found("dominance", *packs)
+    assert not _found("dominance", packs[1], _job("work", hours=1))
+
+
+def test_a_dear_venue_is_no_contradiction_but_dear_work_is():
+    longer = _job("longer", hours=20)
+    assert not _found("dominance", _job("venue", hours=10, cost=5000), longer)
+    dear = _job("dear", hours=10, cost=5000, positioning=3)
+    assert _found("dominance", dear, longer) == [("dear", "longer")]
+
+
+@pytest.mark.parametrize("hours, flagged", [(3, True), (6, True), (7, True), (14, False)])
+def test_a_private_day_is_not_set_against_the_seats_of_a_half_day(hours, flagged):
+    seats = Offering(
+        "open", "x", "per_person", contact_hours=6, participants_expected=2, participants_cap=4,
+        efforts=(Effort("work", 6),), family="f",
+    )  # fmt: skip
+    private = Offering("private", "x", "per_group", contact_hours=hours, efforts=(Effort("work", 60),), family="f")
+    assert bool(_found("private_vs_seats", seats, private)) is flagged
 
 
 def test_position_skips_unknown_currency():

@@ -56,30 +56,36 @@ def effective_rate_spread(quotes: Sequence[Quote], *, tolerance: float = 0.2) ->
 
 def dominance(quotes: Sequence[Quote], *, slack: float = 0.05, fewer: float = 0.9) -> Iterator[Finding]:
     """An offering that needs clearly fewer hours of work (at most ``fewer`` x) and no more
-    contact hours than another must not cost more in total (group, event, project or session units)."""
-    group_like = [
-        q for q in quotes if q.offering.unit in ("per_group", "per_event", "per_project", "per_pack", "per_session")
-    ]
+    contact hours than another must not ask more for that work (group, event, project or session units).
+
+    What is compared is the share of the price that pays for the work, not for third-party
+    costs: a dear venue is no contradiction. Offerings without hours (credits) are skipped.
+    """
+    units = ("per_group", "per_event", "per_project", "per_pack", "per_session")
+    group_like = [q for q in quotes if q.offering.unit in units and q.hours_total]
     for a, b in combinations(group_like, 2):
         for small, big in ((a, b), (b, a)):
             so, bo = small.offering, big.offering
             if (
                 so.contact_hours <= bo.contact_hours
                 and small.hours_total <= big.hours_total * fewer
-                and small.revenue > big.revenue * (1 + slack)
+                and _for_the_work(small) > _for_the_work(big) * (1 + slack)
             ):
                 yield Finding(
                     "dominance",
                     "error",
                     f"{so.name} ({so.contact_hours:g} h delivered, {small.hours_total:.0f} h worked) costs "
-                    f"{small.revenue:,.0f}, more than {bo.name} ({bo.contact_hours:g} h, {big.hours_total:.0f} h) "
-                    f"at {big.revenue:,.0f}",
+                    f"{_for_the_work(small):,.0f}, more than {bo.name} ({bo.contact_hours:g} h, {big.hours_total:.0f} h) "
+                    f"at {_for_the_work(big):,.0f} (without the part for third-party costs)",
                     (so.name, bo.name),
                 )
 
 
 def private_vs_seats(quotes: Sequence[Quote]) -> Iterator[Finding]:
-    """A private group should never cost more than buying every seat of the open version."""
+    """A private group should never cost more than buying every seat of the open version.
+
+    An open session clearly shorter than the private one is another product, not its open version.
+    """
     by_family = _families(quotes)
     for qs in by_family.values():
         opens = [q for q in qs if q.offering.unit == "per_person" and q.offering.participants_cap]
@@ -87,6 +93,8 @@ def private_vs_seats(quotes: Sequence[Quote]) -> Iterator[Finding]:
         for o in opens:
             for p in privs:
                 if p.offering.delivery != o.offering.delivery:
+                    continue
+                if p.offering.contact_hours > o.offering.contact_hours and not _about_as_long(p, o):
                     continue
                 seats = o.unit_price * o.offering.participants_cap
                 if p.revenue > seats:
@@ -105,9 +113,7 @@ def online_vs_onsite(quotes: Sequence[Quote]) -> Iterator[Finding]:
         for a, b in combinations(qs, 2):
             if a.offering.unit != b.offering.unit or {a.offering.delivery, b.offering.delivery} != {"online", "onsite"}:
                 continue
-            if abs(a.offering.contact_hours - b.offering.contact_hours) > 0.25 * max(
-                a.offering.contact_hours, b.offering.contact_hours
-            ):
+            if not _about_as_long(a, b):
                 continue
             if a.offering.participants_cap != b.offering.participants_cap:
                 continue
@@ -147,6 +153,17 @@ def volume_per_hour(quotes: Sequence[Quote], *, slack: float = 0.10) -> Iterator
                     f"{short.offering.name} at {short.per_contact_hour:,.0f}/h",
                     (long_.offering.name, short.offering.name),
                 )
+
+
+def _for_the_work(q: Quote) -> float:
+    """The share of the price that pays for the hours worked, not for third-party costs."""
+    cost = q.labour_total + q.direct_total
+    return q.revenue * q.labour_total / cost if cost else 0.0
+
+
+def _about_as_long(a: Quote, b: Quote, *, tolerance: float = 0.25) -> bool:
+    short, long_ = sorted((a.offering.contact_hours, b.offering.contact_hours))
+    return long_ - short <= tolerance * long_
 
 
 def _families(quotes: Sequence[Quote]) -> dict[str, list[Quote]]:
