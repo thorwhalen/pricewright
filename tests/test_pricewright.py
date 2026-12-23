@@ -101,8 +101,9 @@ def test_a_given_rounder_wins_over_the_offering_s_own():
     assert price(o, R, rounder=no_round).unit_price == price(o, R).unit_price_raw
     assert price(o.with_(rounding="none"), R).unit_price == price(o, R).unit_price_raw
     assert price(plan(fixed_cost_per_user_month=4.51, rounding="nice"), R).unit_price == 10
-    with pytest.raises(ValueError, match="rounding must be one of"):
-        o.with_(rounding="down")
+    for wrong in ("down", False, None):  # YAML reads "no" as False
+        with pytest.raises(ValueError, match="rounding must be one of"):
+            o.with_(rounding=wrong)
 
 
 def test_an_offering_can_still_be_serialised():

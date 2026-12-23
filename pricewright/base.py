@@ -128,7 +128,7 @@ class Offering:
             raise ValueError(f"{self.name}: fees_pct must be in [0, 1); got {self.fees_pct}")
         if self.amortize_runs <= 0:
             raise ValueError(f"{self.name}: amortize_runs must be > 0; got {self.amortize_runs}")
-        if self.rounding and self.rounding not in ROUNDERS:
+        if self.rounding != "" and self.rounding not in ROUNDERS:  # YAML reads "no" as False
             raise ValueError(f"{self.name}: rounding must be one of {sorted(ROUNDERS)}; got {self.rounding!r}")
         if self.participants_expected < 1:
             raise ValueError(f"{self.name}: participants_expected must be >= 1")

@@ -8,7 +8,7 @@ offering, where every euro comes from. Prose lines are never hard-wrapped.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from pricewright.model import Quote
 from pricewright.scenario import scenario_table
@@ -207,9 +207,14 @@ def scenarios_block(card: Card) -> str:
 _SMALL_PRICE = 100  # below it, the steps that lead to a price are shown with their cents
 
 
+def _money_of(q: Quote) -> Callable[..., str]:
+    """How the amounts behind a price are printed."""
+    return _price if q.unit_price < _SMALL_PRICE else _m
+
+
 def _waterfall(q: Quote) -> str:
     o, cur = q.offering, q.rates.currency
-    money = _price if q.unit_price < _SMALL_PRICE else _m
+    money = _money_of(q)
     rows = [
         ("labour", money(q.labour_total)),
         ("third-party costs", money(q.direct_total)),
@@ -229,13 +234,14 @@ def _waterfall(q: Quote) -> str:
 def entry_block(e: Entry) -> str:
     q, o = e.quote, e.quote.offering
     cur = q.rates.currency
+    money = _money_of(q)
     out = [f"### {o.name}", ""]
     if e.rationale:
         out += [e.rationale.strip(), ""]
-    labour = [(ln.label, ln.role, f"{ln.hours:.1f}", _m(ln.amount)) for ln in q.labour]
+    labour = [(ln.label, ln.role, f"{ln.hours:.1f}", money(ln.amount)) for ln in q.labour]
     out += [_table(("Work (per run)", "Role", "Hours", cur), labour), ""]
     if q.direct:
-        out += [_table(("Third-party costs (per run)", cur), [(ln.label, _m(ln.amount)) for ln in q.direct]), ""]
+        out += [_table(("Third-party costs (per run)", cur), [(ln.label, money(ln.amount)) for ln in q.direct]), ""]
     out += [_waterfall(q), ""]
     facts = [
         f"Hours worked per run: {q.hours_total:.1f}"
