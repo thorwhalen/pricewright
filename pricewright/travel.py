@@ -90,14 +90,15 @@ class TravelQuote:
 
 
 def is_local(trip: Trip, policy: TravelPolicy | None = None) -> bool:
-    """Whether the travellers sleep and eat at home: the trip is within the free hours and
-    never calls for a night away.
+    """Whether the travellers sleep at home: the trip is too short to call for a night away.
+
+    The free hours do not matter here: they say what is billed, not where people sleep.
 
     >>> is_local(Trip(one_way_hours=0.75)), is_local(Trip(one_way_hours=2))
     (True, False)
     """
     p = policy or TravelPolicy()
-    return trip.one_way_hours <= min(p.free_hours_each_way, p.overnight_threshold_hours)
+    return trip.one_way_hours <= min(p.overnight_threshold_hours, p.max_travel_same_day_hours)
 
 
 def nights_needed(trip: Trip, policy: TravelPolicy | None = None) -> tuple[bool, bool, int]:
@@ -154,7 +155,8 @@ def travel_addon(trip: Trip, *, policy: TravelPolicy | None = None, rates: Rates
     rates = rates or Rates()
     policy = policy or TravelPolicy()
     before, after, nights = nights_needed(trip, policy)
-    days_away = 0 if is_local(trip, policy) else trip.working_days + int(before) + int(after)
+    fed_at_home = is_local(trip, policy) and trip.one_way_hours <= policy.free_hours_each_way
+    days_away = 0 if fed_at_home else trip.working_days + int(before) + int(after)
     n = trip.travellers
     out_h, out_fee = _leg_fee(trip.one_way_hours, travel_only_day=before, policy=policy, rates=rates)
     back_h, back_fee = _leg_fee(trip.one_way_hours, travel_only_day=after, policy=policy, rates=rates)

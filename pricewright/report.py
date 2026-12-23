@@ -134,7 +134,7 @@ def travel_block(card: Card) -> str:
         f"time fee per leg  = (door-to-door hours - {pol.free_hours_each_way:g} h free) x {_m(hr)} {cur}/h x {pol.time_rate_fraction:g}",
         f"                    on a travel-only day: at least {pol.travel_day_min_hours:g} h, at most {pol.travel_day_cap_fraction:g} x day rate",
         f"night before      = start before {pol.same_day_latest_start:g}:00 and one way > {pol.overnight_threshold_hours:g} h, or one way > {pol.max_travel_same_day_hours:g} h",
-        f"night after       = one way > {pol.max_travel_same_day_hours:g} h; plus one night between consecutive days",
+        f"night after       = one way > {pol.max_travel_same_day_hours:g} h; plus one night between consecutive days unless the job is local",
         f"hotel             = nights x up to {_m(pol.hotel_per_night)} {cur} per traveller (at cost)",
         f"per diem          = days away x {_m(pol.per_diem)} {cur} per traveller",
         f"transport         = at cost (economy / 2nd class rail), markup {pol.expense_markup:.0%}",
