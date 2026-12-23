@@ -68,6 +68,46 @@ def test_travel_local_is_free_and_far_needs_nights():
     assert far.nights == 2 and far.time_fee > 0 and far.expenses > 200
 
 
+def test_a_local_job_of_several_days_has_no_night_away():
+    assert travel_addon(Trip(one_way_hours=0.75, working_days=2), rates=R).total == 0
+    near = travel_addon(Trip(one_way_hours=1.25, working_days=2), rates=R)
+    assert (near.nights, near.days_away) == (0, 2)
+
+
+@pytest.mark.parametrize("free", [0, 0.5, 1, 4])
+def test_what_is_billed_does_not_decide_where_people_sleep(free):
+    policy = TravelPolicy(free_hours_each_way=free)
+    for hours, nights in ((0.75, 0), (2, 3)):
+        trip = Trip(one_way_hours=hours, working_days=3)
+        assert travel_addon(trip, rates=R, policy=policy).nights == nights
+
+
+def test_a_local_job_has_a_round_trip_every_day():
+    def quote(**trip):
+        return travel_addon(Trip(transport_round_trip=40, **trip), rates=R)
+
+    def of(q, kind):
+        return sum(line.amount for line in q.lines if line.kind == kind)
+
+    one, five = quote(one_way_hours=1.5), quote(one_way_hours=1.5, working_days=5)
+    for kind in ("travel_time", "transport"):
+        assert of(five, kind) == pytest.approx(5 * of(one, kind)) and of(one, kind) > 0
+    assert five.billable_travel_hours == 5 * one.billable_travel_hours
+    assert of(quote(one_way_hours=3, working_days=5), "transport") == 40
+
+
+def test_a_night_away_is_a_day_away():
+    policy = TravelPolicy(free_hours_each_way=6, overnight_threshold_hours=6)
+    q = travel_addon(Trip(one_way_hours=5, working_days=3), rates=R, policy=policy)
+    assert (q.nights, q.days_away) == (4, 5)
+
+
+def test_hours_that_are_not_billed_do_not_make_a_far_job_local():
+    policy = TravelPolicy(free_hours_each_way=4)
+    q = travel_addon(Trip(one_way_hours=3, working_days=2), rates=R, policy=policy)
+    assert (q.nights, q.days_away, q.time_fee) == (2, 3, 0)
+
+
 def test_travel_only_day_is_capped_at_fraction_of_day_rate():
     q = travel_addon(Trip(one_way_hours=7.9), rates=R, policy=TravelPolicy(no_work_flight_hours=99))
     cap = 0.5 * 700

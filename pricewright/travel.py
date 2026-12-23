@@ -89,6 +89,18 @@ class TravelQuote:
         return self.time_fee + self.expenses
 
 
+def is_local(trip: Trip, policy: TravelPolicy | None = None) -> bool:
+    """Whether the travellers sleep at home: the trip is too short to call for a night away.
+
+    The free hours do not matter here: they say what is billed, not where people sleep.
+
+    >>> is_local(Trip(one_way_hours=0.75)), is_local(Trip(one_way_hours=2))
+    (True, False)
+    """
+    p = policy or TravelPolicy()
+    return trip.one_way_hours <= min(p.overnight_threshold_hours, p.max_travel_same_day_hours)
+
+
 def nights_needed(trip: Trip, policy: TravelPolicy | None = None) -> tuple[bool, bool, int]:
     """(night before, night after, total nights) for a trip under a policy.
 
@@ -100,6 +112,8 @@ def nights_needed(trip: Trip, policy: TravelPolicy | None = None) -> tuple[bool,
     (False, False, 0)
     >>> nights_needed(Trip(one_way_hours=5, working_days=2))
     (True, True, 3)
+    >>> nights_needed(Trip(one_way_hours=0.75, working_days=2))  # home every evening
+    (False, False, 0)
     """
     t, p = trip.one_way_hours, policy or TravelPolicy()
     before = (
@@ -107,7 +121,7 @@ def nights_needed(trip: Trip, policy: TravelPolicy | None = None) -> tuple[bool,
     ) or t > p.max_travel_same_day_hours
     after = t > p.max_travel_same_day_hours
     rest = int(t > p.no_work_flight_hours)
-    between = max(trip.working_days - 1, 0)
+    between = 0 if is_local(trip, p) else max(trip.working_days - 1, 0)
     return before, after, int(before) + int(after) + between + rest
 
 
@@ -141,22 +155,28 @@ def travel_addon(trip: Trip, *, policy: TravelPolicy | None = None, rates: Rates
     rates = rates or Rates()
     policy = policy or TravelPolicy()
     before, after, nights = nights_needed(trip, policy)
-    local = trip.one_way_hours <= policy.free_hours_each_way
-    days_away = 0 if local else trip.working_days + int(before) + int(after)
+    fed_at_home = is_local(trip, policy) and trip.one_way_hours <= policy.free_hours_each_way
+    days_away = 0 if fed_at_home else trip.working_days + int(before) + int(after)
     n = trip.travellers
+    round_trips = max(trip.working_days, 1) if is_local(trip, policy) else 1  # home every evening
+    each_day = f", {round_trips} times" if round_trips > 1 else ""
     out_h, out_fee = _leg_fee(trip.one_way_hours, travel_only_day=before, policy=policy, rates=rates)
     back_h, back_fee = _leg_fee(trip.one_way_hours, travel_only_day=after, policy=policy, rates=rates)
     hotel = trip.hotel_per_night if trip.hotel_per_night is not None else policy.hotel_per_night
     up = 1 + policy.expense_markup
     lines = [
         Line(
-            f"travel time, {n} traveller(s), out {out_h:g} h + back {back_h:g} h billable at {policy.time_rate_fraction:.0%}",
+            f"travel time, {n} traveller(s), out {out_h:g} h + back {back_h:g} h billable{each_day} at {policy.time_rate_fraction:.0%}",
             "travel_time",
-            n * (out_fee + back_fee),
-            hours=n * (out_h + back_h),
+            n * round_trips * (out_fee + back_fee),
+            hours=n * round_trips * (out_h + back_h),
             role=policy.role,
         ),
-        Line(f"transport, {n} x round trip (at cost)", "transport", n * trip.transport_round_trip * up),
+        Line(
+            f"transport, {n} x round trip{each_day} (at cost)",
+            "transport",
+            n * round_trips * trip.transport_round_trip * up,
+        ),
         Line(f"hotel, {n} x {nights} night(s) at up to {hotel:g}", "hotel", n * nights * hotel * up),
         Line(
             f"per diem, {n} x {days_away} day(s) at {policy.per_diem:g}",
@@ -172,6 +192,6 @@ def travel_addon(trip: Trip, *, policy: TravelPolicy | None = None, rates: Rates
         policy=policy,
         nights=nights,
         days_away=days_away,
-        billable_travel_hours=n * (out_h + back_h),
+        billable_travel_hours=n * round_trips * (out_h + back_h),
         lines=tuple(ln for ln in lines if ln.amount),
     )
