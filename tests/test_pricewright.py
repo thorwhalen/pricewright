@@ -68,6 +68,18 @@ def test_travel_local_is_free_and_far_needs_nights():
     assert far.nights == 2 and far.time_fee > 0 and far.expenses > 200
 
 
+def test_a_local_job_of_several_days_has_no_night_away():
+    assert travel_addon(Trip(one_way_hours=0.75, working_days=2), rates=R).total == 0
+    near = travel_addon(Trip(one_way_hours=1.25, working_days=2), rates=R)
+    assert (near.nights, near.days_away) == (1, 2)
+
+
+def test_hours_that_are_not_billed_do_not_make_a_far_job_local():
+    policy = TravelPolicy(free_hours_each_way=4)
+    q = travel_addon(Trip(one_way_hours=3, working_days=2), rates=R, policy=policy)
+    assert (q.nights, q.days_away, q.time_fee) == (2, 3, 0)
+
+
 def test_travel_only_day_is_capped_at_fraction_of_day_rate():
     q = travel_addon(Trip(one_way_hours=7.9), rates=R, policy=TravelPolicy(no_work_flight_hours=99))
     cap = 0.5 * 700

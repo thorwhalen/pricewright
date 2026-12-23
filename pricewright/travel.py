@@ -89,6 +89,17 @@ class TravelQuote:
         return self.time_fee + self.expenses
 
 
+def is_local(trip: Trip, policy: TravelPolicy | None = None) -> bool:
+    """Whether the travellers sleep and eat at home: the trip is within the free hours and
+    never calls for a night away.
+
+    >>> is_local(Trip(one_way_hours=0.75)), is_local(Trip(one_way_hours=2))
+    (True, False)
+    """
+    p = policy or TravelPolicy()
+    return trip.one_way_hours <= min(p.free_hours_each_way, p.overnight_threshold_hours)
+
+
 def nights_needed(trip: Trip, policy: TravelPolicy | None = None) -> tuple[bool, bool, int]:
     """(night before, night after, total nights) for a trip under a policy.
 
@@ -100,6 +111,8 @@ def nights_needed(trip: Trip, policy: TravelPolicy | None = None) -> tuple[bool,
     (False, False, 0)
     >>> nights_needed(Trip(one_way_hours=5, working_days=2))
     (True, True, 3)
+    >>> nights_needed(Trip(one_way_hours=0.75, working_days=2))  # home every evening
+    (False, False, 0)
     """
     t, p = trip.one_way_hours, policy or TravelPolicy()
     before = (
@@ -107,7 +120,7 @@ def nights_needed(trip: Trip, policy: TravelPolicy | None = None) -> tuple[bool,
     ) or t > p.max_travel_same_day_hours
     after = t > p.max_travel_same_day_hours
     rest = int(t > p.no_work_flight_hours)
-    between = max(trip.working_days - 1, 0)
+    between = 0 if is_local(trip, p) else max(trip.working_days - 1, 0)
     return before, after, int(before) + int(after) + between + rest
 
 
@@ -141,8 +154,7 @@ def travel_addon(trip: Trip, *, policy: TravelPolicy | None = None, rates: Rates
     rates = rates or Rates()
     policy = policy or TravelPolicy()
     before, after, nights = nights_needed(trip, policy)
-    local = trip.one_way_hours <= policy.free_hours_each_way
-    days_away = 0 if local else trip.working_days + int(before) + int(after)
+    days_away = 0 if is_local(trip, policy) else trip.working_days + int(before) + int(after)
     n = trip.travellers
     out_h, out_fee = _leg_fee(trip.one_way_hours, travel_only_day=before, policy=policy, rates=rates)
     back_h, back_fee = _leg_fee(trip.one_way_hours, travel_only_day=after, policy=policy, rates=rates)
