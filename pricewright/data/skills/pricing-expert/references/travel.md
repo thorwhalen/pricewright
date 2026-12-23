@@ -28,6 +28,7 @@ travel_time_fee (per one-way leg, t = door-to-door hours):
     hourly_rate = day_rate / day_hours
 
 local  = t <= overnight_threshold_h AND t <= max_travel_h_same_day_as_work      (home every evening)
+trips  = local ? onsite_days : 1                   (round trips: travel time and transport are multiplied by it)
 nights = (local ? 0 : onsite_days - 1) + (arrive_night_before ? 1 : 0)
 arrive_night_before = (start_time < same_day_latest_start AND t > overnight_threshold_h)
                       OR t > max_travel_h_same_day_as_work
