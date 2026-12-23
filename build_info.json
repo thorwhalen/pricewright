@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T12:38:44Z",
+  "built_at": "2026-12-23T12:41:41Z",
   "package": {
     "name": "pricewright",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "display_name": "pricewright",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "9ef78eca2af91e3542e793f80dd7a75d1f16d10e",
-    "short_commit": "9ef78ec",
+    "commit": "9a1bc3c3a646986361edaa518bf9fea7d814bf58",
+    "short_commit": "9a1bc3c",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/pricewright",
-    "commit_url": "https://github.com/thorwhalen/pricewright/commit/9ef78eca2af91e3542e793f80dd7a75d1f16d10e",
+    "commit_url": "https://github.com/thorwhalen/pricewright/commit/9a1bc3c3a646986361edaa518bf9fea7d814bf58",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/pricewright",
-    "sha": "9ef78eca2af91e3542e793f80dd7a75d1f16d10e",
+    "sha": "9a1bc3c3a646986361edaa518bf9fea7d814bf58",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51333956187",
-    "run_url": "https://github.com/thorwhalen/pricewright/actions/runs/51333956187",
+    "run_id": "51334461178",
+    "run_url": "https://github.com/thorwhalen/pricewright/actions/runs/51334461178",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.6",
+    "latest": "0.0.7",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/pricewright && cd pricewright\ngit checkout 9ef78eca2af91e3542e793f80dd7a75d1f16d10e\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/pricewright && cd pricewright\ngit checkout 9a1bc3c3a646986361edaa518bf9fea7d814bf58\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

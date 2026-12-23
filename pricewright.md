@@ -1,4 +1,4 @@
-> built 2026-12-23 12:38 UTC from 9ef78ec (main) · pricewright 0.0.6. Details: build_info.json
+> built 2026-12-23 12:41 UTC from 9a1bc3c (main) · pricewright 0.0.7. Details: build_info.json
 
 # index.html.md
 
@@ -742,6 +742,10 @@ Run every check over a card; errors first.
 An offering that needs clearly fewer hours of work (at most `fewer` x) and no more
 contact hours than another must not cost more in total (group, event, project or session units).
 
+It is no contradiction when the work costs less and third-party costs (a venue) make the
+difference. Work that is bought (`kind="subcontract"`) counts as work. Offerings
+without hours (credits) are skipped.
+
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Finding`](_autosummary/pricewright.ratecard.html.md#pricewright.ratecard.Finding)]
 
@@ -767,6 +771,8 @@ Within a family and unit, the online version should not cost more than the on-si
 ### pricewright.ratecard.private_vs_seats(quotes)
 
 A private group should never cost more than buying every seat of the open version.
+
+When the open session is clearly shorter, its seats are counted for the hours of the private one.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Finding`](_autosummary/pricewright.ratecard.html.md#pricewright.ratecard.Finding)]
@@ -1376,7 +1382,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 12:38 UTC** from commit 9ef78ec on branch main, for **pricewright 0.0.6** (from pyproject.toml).
+This documentation was built on **2026-12-23 12:41 UTC** from commit 9a1bc3c on branch main, for **pricewright 0.0.7** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -1385,7 +1391,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                           |
 |---------------------|-------------------------------------------|
-| Commit              | 9ef78eca2af91e3542e793f80dd7a75d1f16d10e  |
+| Commit              | 9a1bc3c3a646986361edaa518bf9fea7d814bf58  |
 | Branch              | main                                      |
 | Tags at this commit | none                                      |
 | Working tree        | clean                                     |
@@ -1396,9 +1402,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/pricewright                                                        |
-| Run          | 51333956187                                                                   |
+| Run          | 51334461178                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 9ef78eca2af91e3542e793f80dd7a75d1f16d10e (in the history of the built commit) |
+| Event commit | 9a1bc3c3a646986361edaa518bf9fea7d814bf58 (in the history of the built commit) |
 
 ## Tools
 
@@ -1423,13 +1429,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.6, the same as the documented version.
+Latest release: 0.0.7, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/pricewright && cd pricewright
-git checkout 9ef78eca2af91e3542e793f80dd7a75d1f16d10e
+git checkout 9a1bc3c3a646986361edaa518bf9fea7d814bf58
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

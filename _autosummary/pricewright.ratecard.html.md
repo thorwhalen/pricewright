@@ -42,6 +42,10 @@ Run every check over a card; errors first.
 An offering that needs clearly fewer hours of work (at most `fewer` x) and no more
 contact hours than another must not cost more in total (group, event, project or session units).
 
+It is no contradiction when the work costs less and third-party costs (a venue) make the
+difference. Work that is bought (`kind="subcontract"`) counts as work. Offerings
+without hours (credits) are skipped.
+
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Finding`](#pricewright.ratecard.Finding)]
 
@@ -67,6 +71,8 @@ Within a family and unit, the online version should not cost more than the on-si
 ### pricewright.ratecard.private_vs_seats(quotes)
 
 A private group should never cost more than buying every seat of the open version.
+
+When the open session is clearly shorter, its seats are counted for the hours of the private one.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Finding`](#pricewright.ratecard.Finding)]
