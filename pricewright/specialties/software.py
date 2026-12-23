@@ -13,7 +13,6 @@ must still leave the target margin). The price is rounded up from there, in smal
 from __future__ import annotations
 
 from pricewright.base import Cost, Offering
-from pricewright.rounding import round_up
 from pricewright.specialties import MarketRef, Specialty, register
 
 DEFAULTS: dict[str, float] = {
@@ -32,6 +31,7 @@ def plan(
     fixed_cost_per_user_month: float = 0.0,
     target_gross_margin: float | None = None,
     positioning: float = 1.0,
+    rounding: str = "up",
     defaults: dict | None = None,
     **overrides,
 ) -> Offering:
@@ -58,7 +58,8 @@ def plan(
         fees_fixed_per_txn=D["fees_fixed"],
         positioning=positioning,
         family="software",
-        **{"rounder": round_up, **overrides},
+        rounding=rounding,
+        **overrides,
     )
 
 

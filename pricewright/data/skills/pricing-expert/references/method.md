@@ -17,7 +17,7 @@ unit price = revenue / expected paying seats        open, per-person sales
            = revenue                                everything else
 ```
 
-Then the unit price is rounded to a printable number (the nearest step; software prices, which start from a floor, go up to the next small step; `rounder=` on an offering or on `build_card` changes it) and **every metric is recomputed from the rounded price**: effective rate per hour worked, price per contact hour, per person-hour, break-even seats.
+Then the unit price is rounded to a printable number (the nearest step; software prices, which start from a floor, go up to the next small step; `rounding: up | nice | none` on an offering changes it, and `rounder=` on `build_card` changes it for the card) and **every metric is recomputed from the rounded price**: effective rate per hour worked, price per contact hour, per person-hour, break-even seats.
 
 ## 2. Inputs, and who sets them
 

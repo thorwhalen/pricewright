@@ -62,6 +62,7 @@ _OFFERING_FIELDS = {
     "terms",
     "includes",
     "notes",
+    "rounding",
 }
 _RATES_KEYS = {"day_rates", "hours_per_day", "contact_day_hours"}
 _SCENARIO_KEYS = {"name", "streams", "fixed_costs", "fixed_hours", "contributions", "own_roles"}

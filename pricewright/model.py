@@ -23,7 +23,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from pricewright.base import Offering, Rates
-from pricewright.rounding import Rounder, nice_round
+from pricewright.rounding import ROUNDERS, Rounder
 
 
 @dataclass(frozen=True)
@@ -157,7 +157,7 @@ def _kind(kind: str, per: str) -> str:
 def price(offering: Offering, rates: Rates | None = None, *, rounder: Rounder | None = None) -> Quote:
     """Price one offering from its effort and costs.
 
-    The price is rounded by ``rounder``, else by the offering's own, else by ``nice_round``.
+    The price is rounded by ``rounder``, else as the offering's ``rounding`` says, else by ``nice_round``.
 
     >>> from pricewright.base import Effort
     >>> o = Offering("1:1 session", "training", "per_session", contact_hours=1,
@@ -184,7 +184,7 @@ def price(offering: Offering, rates: Rates | None = None, *, rounder: Rounder | 
     revenue_raw = (net + o.fees_fixed_per_txn * o.transactions) / (1 - o.fees_pct) * o.positioning
     qty = o.participants_expected if o.unit == "per_person" else 1
     unit_raw = revenue_raw / qty
-    unit = (rounder or o.rounder or nice_round)(unit_raw)
+    unit = (rounder or ROUNDERS[o.rounding or "nice"])(unit_raw)
     return Quote(
         offering=o,
         rates=rates,

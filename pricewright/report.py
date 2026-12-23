@@ -39,7 +39,7 @@ def _price(x: float, cur: str = "") -> str:
     >>> _price(12.5, "EUR"), _price(1200)
     ('12.50 EUR', '1,200')
     """
-    return _m(x, cur) if x == round(x) else f"{x:,.2f} {cur}".strip()
+    return _m(x, cur) if math.isnan(x) or x == round(x) else f"{x:,.2f} {cur}".strip()
 
 
 def _table(header: Iterable[str], rows: Iterable[Iterable]) -> str:
@@ -204,20 +204,24 @@ def scenarios_block(card: Card) -> str:
     )
 
 
+_SMALL_PRICE = 100  # below it, the steps that lead to a price are shown with their cents
+
+
 def _waterfall(q: Quote) -> str:
     o, cur = q.offering, q.rates.currency
+    money = _price if q.unit_price < _SMALL_PRICE else _m
     rows = [
-        ("labour", _m(q.labour_total)),
-        ("third-party costs", _m(q.direct_total)),
-        (f"contingency {o.contingency:.0%}", _m(q.contingency_amount)),
-        (f"margin {o.margin:.0%} of price", _m(q.margin_amount)),
-        (f"fees {o.fees_pct:.1%} + {o.fees_fixed_per_txn:g} per payment", _m(q.fees_amount)),
+        ("labour", money(q.labour_total)),
+        ("third-party costs", money(q.direct_total)),
+        (f"contingency {o.contingency:.0%}", money(q.contingency_amount)),
+        (f"margin {o.margin:.0%} of price", money(q.margin_amount)),
+        (f"fees {o.fees_pct:.1%} + {o.fees_fixed_per_txn:g} per payment", money(q.fees_amount)),
     ]
     if o.positioning != 1:
-        rows.append((f"positioning x{o.positioning:g}", _m(q.revenue_raw - q.revenue_raw / o.positioning)))
-    rows.append(("= revenue needed per run", _m(q.revenue_raw)))
+        rows.append((f"positioning x{o.positioning:g}", money(q.revenue_raw - q.revenue_raw / o.positioning)))
+    rows.append(("= revenue needed per run", money(q.revenue_raw)))
     if o.unit == "per_person":
-        rows.append((f"/ {o.participants_expected} expected paying seats", _m(q.unit_price_raw)))
+        rows.append((f"/ {o.participants_expected} expected paying seats", money(q.unit_price_raw)))
     rows.append(("**printed price (rounded)**", f"**{_price(q.unit_price, cur)}**"))
     return _table(("Step", cur), rows)
 

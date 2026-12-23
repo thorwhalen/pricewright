@@ -70,3 +70,7 @@ def round_up(x: float) -> float:
 def no_round(x: float) -> float:
     """The identity rounder, for inspecting the raw cost-plus figure."""
     return x
+
+
+# What the ``rounding`` of an offering can name, also in a YAML spec.
+ROUNDERS: dict[str, Rounder] = {"nice": nice_round, "up": round_up, "none": no_round}

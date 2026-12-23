@@ -1,6 +1,8 @@
 """Behavioural tests: the model's arithmetic, the travel rules, the card checks, the spec round trip."""
 
+import json
 import math
+from dataclasses import asdict
 
 import pytest
 
@@ -97,8 +99,15 @@ def test_a_software_price_is_not_below_its_floor(cost):
 def test_a_given_rounder_wins_over_the_offering_s_own():
     o = plan(fixed_cost_per_user_month=4.51)
     assert price(o, R, rounder=no_round).unit_price == price(o, R).unit_price_raw
-    assert price(o.with_(rounder=lambda x: 99), R).unit_price == 99
-    assert price(plan(fixed_cost_per_user_month=4.51, rounder=no_round), R).unit_price != 13
+    assert price(o.with_(rounding="none"), R).unit_price == price(o, R).unit_price_raw
+    assert price(plan(fixed_cost_per_user_month=4.51, rounding="nice"), R).unit_price == 10
+    with pytest.raises(ValueError, match="rounding must be one of"):
+        o.with_(rounding="down")
+
+
+def test_an_offering_can_still_be_serialised():
+    o = plan(fixed_cost_per_user_month=4.51)
+    assert json.loads(json.dumps(asdict(o)))["rounding"] == "up"
 
 
 def test_a_card_prints_the_cents_of_a_small_price():
@@ -108,6 +117,8 @@ def test_a_card_prints_the_cents_of_a_small_price():
     assert card.entries[0].quote.unit_price == 2.5
     assert render(card).count("2.50") == 3
     assert build_card(spec, rounder=lambda x: 7).entries[0].quote.unit_price == 7
+    nice = {**spec, "offerings": [{**spec["offerings"][0], "rounding": "nice"}]}
+    assert build_card(nice).entries[0].quote.unit_price == 0
 
 
 def test_position_skips_unknown_currency():
